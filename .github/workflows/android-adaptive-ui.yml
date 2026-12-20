@@ -54,11 +54,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  android-18-beta-compat:
-    name: Runtime compatibility (Android 18 Beta / Dev preview)
+  android-18-beta1:
+    name: Android 18 Beta 1 runtime compatibility (API 38.0-beta1)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     continue-on-error: true
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -70,46 +71,48 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Discover Android 18 Dev emulator packages
+      - name: Install current SDK tools and Android 18 emulator
         run: |
           SDK_ROOT="/usr/local/lib/android/sdk"
           if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
-          "$SDKMANAGER" --install "cmdline-tools;latest" --channel=3
+          "$SDKMANAGER" --install "cmdline-tools;latest" "emulator" --channel=3
           LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
           echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
-          "$LATEST_TOOLS_DIR/bin/sdkmanager" --list --channel=3 | grep -i 'system-images;' | tail -100 || true
+          yes | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
+          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "system-images;android-38.0-beta1;google_apis_ps16k;x86_64" --channel=3
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
-      - name: Run Compose tests on Android 18 Beta emulator
+      - name: Run Compose tests on Android 18 Beta 1 emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          # Build tooling remains on Android 17.0 while the emulator system
-          # image is Android 18 Beta (Dev preview).
-          api-level: "37.0"
-          system-image-api-level: "Dev"
-          target: google_apis
+          api-level: '37.0'
+          system-image-api-level: '38.0-beta1'
+          target: google_apis_ps16k
           arch: x86_64
-          profile: pixel_2
-          channel: canary
+          profile: pixel_6
+          channel: beta
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             cd android
             set +e
             ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
             test_status=$?
-            mkdir -p ../artifacts/android-18-beta
-            adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/android-18-beta || true
-            find ../artifacts/android-18-beta -maxdepth 3 -type f -print
+            mkdir -p ../artifacts/adaptive-ui
+            adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true
+            find ../artifacts/adaptive-ui -maxdepth 3 -type f -print
             exit $test_status
 
       - name: Upload Android 18 Beta screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: awarespan-android-18-beta-screenshots
-          path: artifacts/android-18-beta/
+          name: awarespan-adaptive-ui-screenshots-android-18-beta1
+          path: artifacts/adaptive-ui/
           if-no-files-found: warn
           retention-days: 7
