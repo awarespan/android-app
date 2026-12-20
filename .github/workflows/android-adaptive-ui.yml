@@ -9,7 +9,7 @@ on:
 
 jobs:
   emulator-ui-smoke:
-    name: Compose navigation smoke tests (Android 17 / API 37)
+    name: Compose navigation smoke tests (Android 17 / API 37.0)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -30,7 +30,7 @@ jobs:
       - name: Run Compose tests on Android 17 emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 37
+          api-level: "37.0"
           target: google_apis
           arch: x86_64
           profile: pixel_2
