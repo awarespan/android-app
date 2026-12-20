@@ -85,11 +85,11 @@ jobs:
           SDK_ROOT="/usr/local/lib/android/sdk"
           if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
-          "$SDKMANAGER" --install "cmdline-tools;latest" "emulator" --channel=3
+          "$SDKMANAGER" --install "cmdline-tools;latest" --channel=3
           LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
           echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
           yes | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
-          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "system-images;android-38.0-beta1;google_apis_ps16k;x86_64" --channel=3
+          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "emulator" "system-images;android-38.0-beta1;google_apis_ps16k;x86_64" --channel=3
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
