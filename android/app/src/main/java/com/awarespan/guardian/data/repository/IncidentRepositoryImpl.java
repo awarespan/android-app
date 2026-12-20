@@ -123,7 +123,7 @@ public class IncidentRepositoryImpl implements IncidentRepository {
             if (response.isSuccessful() && response.body() != null) {
                 IncidentDto dto = response.body();
                 dao.upsert(mapper.toEntity(dto));
-                logger.info("Verification", "Incident " + incidentId + " verified with verdict: " + verdict);
+                logger.info("Verification", "Incident " + incidentId + " verified with label: " + request.label);
                 return mapper.toDomain(dto);
             }
             logger.warn("Verification", "Verification failed for " + incidentId + ": HTTP " + response.code());
