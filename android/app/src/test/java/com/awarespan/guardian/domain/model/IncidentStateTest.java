@@ -1,5 +1,7 @@
 package com.awarespan.guardian.domain.model;
 
+import com.awarespan.shared.domain.model.IncidentState;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;

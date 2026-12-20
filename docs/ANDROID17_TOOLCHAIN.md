@@ -6,9 +6,9 @@ This branch moves the Android app build to the Android 17.0 SDK baseline.
 |---|---|
 | Android Gradle Plugin | 9.1.1 |
 | Gradle wrapper | 9.3.1 |
-| Kotlin (AGP built-in Kotlin runtime) | 2.2.10 |
-| Compose compiler Gradle plugin | 2.2.10 |
-| KSP | 2.3.9 |
+| Kotlin / KMP | 2.4.21 |
+| Compose compiler Gradle plugin | 2.4.21 |
+| KSP | 2.3.16 |
 | Dagger / Hilt | 2.61 |
 | Room | 2.8.5 |
 | compileSdk | 37.0 (release 37, minorApiLevel = 0) |

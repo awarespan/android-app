@@ -9,7 +9,7 @@ import com.awarespan.guardian.domain.model.EvidenceBundle;
 import com.awarespan.guardian.domain.model.HumanAnnotation;
 import com.awarespan.guardian.domain.model.HumanLabel;
 import com.awarespan.guardian.domain.model.Incident;
-import com.awarespan.guardian.domain.model.IncidentState;
+import com.awarespan.shared.domain.model.IncidentState;
 import com.awarespan.guardian.domain.model.Location;
 import com.awarespan.guardian.domain.model.ResponseEvent;
 import com.awarespan.guardian.domain.model.DeterrenceType;

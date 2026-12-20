@@ -6,7 +6,7 @@ import com.awarespan.guardian.data.mapper.IncidentMapper
 import com.awarespan.guardian.data.remote.api.SipApiService
 import com.awarespan.guardian.data.remote.dto.DashboardDto
 import com.awarespan.guardian.domain.model.Incident
-import com.awarespan.guardian.domain.model.IncidentState
+import com.awarespan.shared.domain.model.IncidentState
 import com.awarespan.guardian.domain.model.Node
 import com.awarespan.guardian.domain.repository.IncidentRepository
 import com.awarespan.guardian.domain.repository.NodeRepository

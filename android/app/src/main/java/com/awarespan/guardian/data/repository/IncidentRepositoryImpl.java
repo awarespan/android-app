@@ -9,7 +9,7 @@ import com.awarespan.guardian.data.remote.dto.VerificationRequest;
 import com.awarespan.guardian.domain.model.HumanAnnotation;
 import com.awarespan.guardian.domain.model.HumanLabel;
 import com.awarespan.guardian.domain.model.Incident;
-import com.awarespan.guardian.domain.model.IncidentState;
+import com.awarespan.shared.domain.model.IncidentState;
 import com.awarespan.guardian.domain.model.ThreatType;
 import com.awarespan.guardian.domain.repository.IncidentRepository;
 
