@@ -55,7 +55,7 @@ jobs:
           retention-days: 7
 
   android-18-beta-compat:
-    name: Runtime compatibility (Android 18 Beta / API 38)
+    name: Runtime compatibility (Android 18 Beta / Dev preview)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     continue-on-error: true
@@ -79,7 +79,7 @@ jobs:
           # Build tooling remains on Android 17.0 while the emulator system
           # image is Android 18 Beta (API 38).
           api-level: "37.0"
-          system-image-api-level: "38"
+          system-image-api-level: "Dev"
           target: google_apis
           arch: x86_64
           profile: pixel_2
