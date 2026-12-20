@@ -28,10 +28,14 @@ public class AutopilotRepositoryImpl implements AutopilotRepository {
     @Override
     public AutopilotPolicy getPolicy(String nodeId) {
         try {
-            Response<AutopilotPolicyDto> r = api.getAutopilotPolicy(nodeId).execute();
-            if (r.isSuccessful() && r.body() != null) return mapper.toDomain(r.body());
-        } catch (IOException ignored) { }
-        return AutopilotPolicy.disabled();
+            Response<AutopilotPolicyDto> response = api.getAutopilotPolicy(nodeId).execute();
+            if (response.isSuccessful() && response.body() != null) {
+                return mapper.toDomain(response.body());
+            }
+            throw new IllegalStateException("Policy request failed: HTTP " + response.code());
+        } catch (IOException e) {
+            throw new IllegalStateException("Policy request failed: network error", e);
+        }
     }
 
     @Override
