@@ -11,7 +11,10 @@ jobs:
   emulator-ui-smoke:
     name: Compose navigation smoke tests (Android 17 / API 37.0)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    env:
+      # Emulator 37 rejects -accel off unless TCG software emulation is explicitly enabled.
+      ANDROID_I_WANT_MY_TCG: "yes"
 
     steps:
       - name: Check out repository
@@ -34,6 +37,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             cd android
@@ -57,8 +64,10 @@ jobs:
   android-18-beta1:
     name: Android 18 Beta 1 runtime compatibility (API 38.0-beta1)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     continue-on-error: true
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
 
     steps:
       - name: Check out repository
@@ -94,6 +103,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           channel: beta
+          cores: 4
           ram-size: 4096M
           heap-size: 512M
           emulator-boot-timeout: 900

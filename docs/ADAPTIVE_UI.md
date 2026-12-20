@@ -23,6 +23,6 @@ The compact layout keeps the existing bottom bar on top-level destinations and h
 ## Validation
 
 - JVM unit tests cover the 599dp, 600dp, 839dp, and 840dp boundaries.
-- Android 17 (API 37.0) is the required emulator lane and renders each navigation presentation, saving screenshots as CI artifacts.
+- Android 17 (API 37.0) is the required emulator lane and renders each navigation presentation, saving screenshots as CI artifacts. GitHub-hosted Linux has no KVM; CI explicitly enables the emulator's TCG software CPU mode. This is a visual smoke test, not a performance benchmark.
 - These tests validate navigation chrome and width classification on Android 17 emulator images; they do not certify every page's multi-pane content or real fold posture.
 - Android 18 Beta 1 is a non-blocking runtime-compatibility lane using the API 38.0-beta1 Google APIs 16 KB system image (Device Manager release label: Dev). The app is still compiled/targeted against Android 17.0 in this lane; it does not claim target-SDK-38 validation. Production compileSdk/targetSdk remain on Android 17.0 until API 38 is stable and the release toolchain supports it.
