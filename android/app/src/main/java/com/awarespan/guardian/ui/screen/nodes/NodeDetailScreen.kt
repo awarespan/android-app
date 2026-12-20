@@ -289,7 +289,7 @@ fun NodeDetailScreen(
                                     }
                                 }
                             }
-                        } else if (!node.volunteerSourcesAvailable) {
+                        } else if (!node.isVolunteerSourcesAvailable()) {
                             Text(
                                 text = "VOLUNTEER SOURCE INVENTORY UNAVAILABLE — the current node API response does not expose this data. An empty list here does not mean no devices are connected.",
                                 fontFamily = FontFamilyDisplay,
