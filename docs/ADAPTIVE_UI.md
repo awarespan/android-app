@@ -23,5 +23,5 @@ The compact layout keeps the existing bottom bar on top-level destinations and h
 ## Validation
 
 - JVM unit tests cover the 599dp, 600dp, 839dp, and 840dp boundaries.
-- Android emulator Compose tests render each navigation presentation and save screenshots as CI artifacts.
-- These tests validate navigation chrome and width classification. They do not yet certify every page's multi-pane content, fold posture, Wear OS, or Android 18 preview behaviour; those require separate screen/platform test coverage.
+- Android 17 (API 37) is the required emulator lane; Android 18 Beta (API 38) runs as an additional non-blocking compatibility lane. Both render each navigation presentation and save screenshots as CI artifacts.
+- These tests validate navigation chrome and width classification. They validate the navigation chrome on emulator images, not every page's multi-pane content or real fold posture. Android 18 preview results are compatibility signals only until that platform reaches stability.

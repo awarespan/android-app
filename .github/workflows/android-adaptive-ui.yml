@@ -9,9 +9,16 @@ on:
 
 jobs:
   emulator-ui-smoke:
-    name: Compose navigation smoke tests
+    name: Compose navigation smoke tests (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [37, 38]
+    # Android 17 is required; Android 18 is still Beta, so its
+    # preview-only regressions do not block the stable baseline.
+    continue-on-error: ${{ matrix.api-level == 38 }}
 
     steps:
       - name: Check out repository
@@ -30,7 +37,7 @@ jobs:
       - name: Run Compose tests on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -49,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: awarespan-adaptive-ui-screenshots
+          name: awarespan-adaptive-ui-screenshots-api-${{ matrix.api-level }}
           path: artifacts/adaptive-ui/
           if-no-files-found: warn
           retention-days: 7
