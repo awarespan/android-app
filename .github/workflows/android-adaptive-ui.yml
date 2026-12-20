@@ -70,6 +70,13 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Discover Android 18 Dev emulator packages
+        run: |
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          "$SDKMANAGER" --list --channel=3 | grep -E 'system-images;android-Dev|platforms;android-Dev' || true
+
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
@@ -83,7 +90,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          channel: beta
+          channel: canary
           disable-animations: true
           script: |
             cd android
