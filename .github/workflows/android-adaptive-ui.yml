@@ -53,3 +53,53 @@ jobs:
           path: artifacts/adaptive-ui/
           if-no-files-found: warn
           retention-days: 7
+
+  android-18-beta-compat:
+    name: Runtime compatibility (Android 18 Beta / API 38)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    continue-on-error: true
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Run Compose tests on Android 18 Beta emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          # Build tooling remains on Android 17.0 while the emulator system
+          # image is Android 18 Beta (API 38).
+          api-level: "37.0"
+          system-image-api-level: "38"
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          channel: beta
+          disable-animations: true
+          script: |
+            cd android
+            set +e
+            ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+            test_status=$?
+            mkdir -p ../artifacts/android-18-beta
+            adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/android-18-beta || true
+            find ../artifacts/android-18-beta -maxdepth 3 -type f -print
+            exit $test_status
+
+      - name: Upload Android 18 Beta screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awarespan-android-18-beta-screenshots
+          path: artifacts/android-18-beta/
+          if-no-files-found: warn
+          retention-days: 7
