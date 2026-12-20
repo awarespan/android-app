@@ -78,7 +78,7 @@ jobs:
           "$SDKMANAGER" --install "cmdline-tools;latest" --channel=3
           LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
           echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
-          "$LATEST_TOOLS_DIR/bin/sdkmanager" --list --channel=3 | grep -E 'system-images;android-Dev|platforms;android-Dev' || true
+          "$LATEST_TOOLS_DIR/bin/sdkmanager" --list --channel=3 | grep -i 'system-images;' | tail -100 || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
