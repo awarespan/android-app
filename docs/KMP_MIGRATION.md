@@ -5,7 +5,7 @@
 - Android phone/tablet: native Jetpack Compose UI.
 - Wear OS: native Compose for Wear OS UI, consuming the same shared domain/data contracts.
 - iOS: SwiftUI UI, consuming Kotlin Multiplatform shared domain/data logic.
-- Web dashboard: React/TypeScript UI. It shares the backend OpenAPI contract and design tokens, not Compose UI.
+- Web: React/TypeScript site. The existing awarespan repository is currently a public landing site; the repository inventory did not reveal a separate authenticated dashboard app. The dashboard is therefore a distinct workstream, to be built in that React repository or a dedicated web-dashboard repository. It will share the backend OpenAPI contract and design tokens, not Compose UI.
 - Spring Boot remains the single operational API and source of persisted truth.
 
 ## Phase 1 in this change
