@@ -23,3 +23,11 @@ Android 18 is currently Beta (API 38). The current stable AGP line supports Andr
 ## CI
 
 CI explicitly installs platforms;android-37.0 and build-tools;37.0.0 before running unit tests and assembling the debug APK. Emulator validation is handled by the adaptive UI smoke workflow and uses the versioned 37.0 system image identifier.
+
+## Android 18 Beta preview target
+
+The default build remains compileSdk 37.0 / targetSdk 37 for the stable Android 17 baseline. An opt-in preview build is available with:
+
+    ./gradlew -Pandroid18Preview=true assembleDebug
+
+This switches the app to compileSdkPreview = Dev and targetSdkPreview = Dev. The Android 18 Beta 1 release notes identify a build-tools 38.0.0-rc1 issue and recommend build-tools 37.0.2 as a workaround; the preview property selects 37.0.2. Android CI attempts this preview build in a non-blocking job because the SDK is still Beta. It must not be used as the production release configuration.

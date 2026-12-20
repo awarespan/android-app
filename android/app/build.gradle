@@ -12,15 +12,23 @@ def apiBaseUrl = providers.gradleProperty('AWARESPAN_API_BASE_URL')
         .orElse('https://api.awarespan.bchbenjamin.in/')
         .get()
 def escapedBaseUrl = apiBaseUrl.replace('\\', '\\\\').replace('"', '\\"')
+def android18Preview = project.findProperty('android18Preview')?.toString()?.toBoolean() ?: false
 
 android {
     namespace 'com.awarespan.guardian'
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 0
+    if (android18Preview) {
+        compileSdkPreview = 'Dev'
+        // Android 18 Beta 1 documents a build-tools 38.0.0-rc1 issue;
+        // 37.0.2 is the published workaround for preview builds.
+        buildToolsVersion '37.0.2'
+    } else {
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 0
+            }
         }
+        buildToolsVersion '37.0.0'
     }
-    buildToolsVersion '37.0.0'
     signingConfigs {
         release {
             def keystorePath = System.getenv('AWARESPAN_KEYSTORE_FILE') ?: System.getenv('SIP_KEYSTORE_FILE')
@@ -44,7 +52,11 @@ android {
     defaultConfig {
         applicationId "com.awarespan.guardian"
         minSdk 26
-        targetSdk 37
+        if (android18Preview) {
+            targetSdkPreview = 'Dev'
+        } else {
+            targetSdk 37
+        }
         versionCode 8
         versionName "0.6.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
