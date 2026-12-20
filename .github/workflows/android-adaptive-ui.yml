@@ -11,7 +11,7 @@ jobs:
   emulator-ui-smoke:
     name: Compose navigation smoke tests (Android 17 / API 37.0)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       # Emulator 37 rejects -accel off unless TCG software emulation is explicitly enabled.
       ANDROID_I_WANT_MY_TCG: "yes"
@@ -40,17 +40,10 @@ jobs:
           cores: 4
           ram-size: 4096M
           heap-size: 512M
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           disable-animations: true
           script: |
-            cd android
-            set +e
-            ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            test_status=$?
-            mkdir -p ../artifacts/adaptive-ui
-            adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true
-            find ../artifacts/adaptive-ui -maxdepth 3 -type f -print
-            exit $test_status
+            set +e; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
 
       - name: Upload emulator screenshots
         if: always()
@@ -64,7 +57,7 @@ jobs:
   android-18-beta1:
     name: Android 18 Beta 1 runtime compatibility (API 38.0-beta1)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     continue-on-error: true
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
@@ -106,17 +99,10 @@ jobs:
           cores: 4
           ram-size: 4096M
           heap-size: 512M
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           disable-animations: true
           script: |
-            cd android
-            set +e
-            ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            test_status=$?
-            mkdir -p ../artifacts/adaptive-ui
-            adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true
-            find ../artifacts/adaptive-ui -maxdepth 3 -type f -print
-            exit $test_status
+            set +e; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
 
       - name: Upload Android 18 Beta screenshots
         if: always()
