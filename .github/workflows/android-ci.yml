@@ -98,7 +98,9 @@ jobs:
           LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
           echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
           yes | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
-          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "platforms;android-37.0" "platforms;android-Dev" "build-tools;37.0.2" --channel=3
+          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "platforms;android-37.0" "platforms;android-38.0-beta1" "build-tools;38.0.0-rc2" --channel=3
+          if [ ! -e "$SDK_ROOT/platforms/android-Dev" ]; then ln -s "$SDK_ROOT/platforms/android-38.0-beta1" "$SDK_ROOT/platforms/android-Dev"; fi
+          test -f "$SDK_ROOT/platforms/android-Dev/source.properties"
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew

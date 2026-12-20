@@ -30,4 +30,4 @@ The default build remains compileSdk 37.0 / targetSdk 37 for the stable Android 
 
     ./gradlew -Pandroid18Preview=true assembleDebug
 
-This switches the app to compileSdkPreview = Dev and targetSdkPreview = Dev. The Android 18 Beta 1 release notes identify a build-tools 38.0.0-rc1 issue and recommend build-tools 37.0.2 as a workaround; the preview property selects 37.0.2. Android CI attempts this preview build in a non-blocking job because the SDK is still Beta. It must not be used as the production release configuration.
+This switches the app to compileSdkPreview = Dev and targetSdkPreview = Dev. Android 18 Beta 1 publishes platform package android-38.0-beta1 and documents a build-tools 38.0.0-rc1 issue. The public SDK repository exposes 38.0.0-rc2 (but not 37.0.2), so the preview job tests against rc2. CI installs the beta platform and aliases its Dev preview codename directory for the Gradle preview DSL. Android CI attempts this preview build in a non-blocking job because the SDK is still Beta. It must not be used as the production release configuration.

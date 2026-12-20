@@ -18,9 +18,9 @@ android {
     namespace 'com.awarespan.guardian'
     if (android18Preview) {
         compileSdkPreview = 'Dev'
-        // Android 18 Beta 1 documents a build-tools 38.0.0-rc1 issue;
-        // 37.0.2 is the published workaround for preview builds.
-        buildToolsVersion '37.0.2'
+        // Beta 1's rc1 build-tools have a known issue. The current SDK
+        // repository publishes rc2, so use that newer preview build-tools package.
+        buildToolsVersion '38.0.0-rc2'
     } else {
         compileSdk {
             version = release(37) {
