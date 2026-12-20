@@ -115,6 +115,15 @@ jobs:
           cd android
           ./gradlew -Pandroid18Preview=true assembleDebug --no-daemon --stacktrace
 
+      - name: Verify Android 18 preview target in APK manifest
+        run: |
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$SDK_ROOT/build-tools/38.0.0-rc2/aapt"
+          "$AAPT" dump badging "$APK" | tee /tmp/awarespan-preview-badging.txt
+          grep -Eq "targetSdkVersion:'(10000|38)'" /tmp/awarespan-preview-badging.txt
+
       - name: Upload Android 18 preview-target APK
         if: success()
         uses: actions/upload-artifact@v4
