@@ -111,10 +111,11 @@ fun DashboardScreen(
             }
 
             // Offline warning banner
-            if (state.isServingCache || state.isOffline) {
+            if (state.summaryError != null) {
                 item {
                     AwarespanOfflineBanner(
-                        message = if (state.isOffline) "Backend unreachable — Showing cached data" else "Backend reachable; some data could not sync — Showing cached data",
+                        message = "Dashboard summary unavailable — " + state.summaryError
+                            + ". Previously loaded incidents may be stale.",
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
@@ -122,17 +123,18 @@ fun DashboardScreen(
 
             // Health Status Surface
             item {
-                val healthColor = when (state.systemHealth) {
+                val healthColor = if (!state.summaryAvailable) SteelMid else when (state.systemHealth) {
                     "NOMINAL", "GREEN" -> StatusSafe
                     "ATTENTION", "YELLOW" -> StatusWarning
                     "OFFLINE", "RED" -> StatusWarning
                     else -> SteelMid
                 }
 
-                val healthTitle = when (state.systemHealth) {
+                val healthTitle = if (!state.summaryAvailable) "HEALTH DATA UNAVAILABLE" else when (state.systemHealth) {
                     "NOMINAL", "GREEN" -> "ALL SYSTEMS NOMINAL"
                     "ATTENTION", "YELLOW" -> if (state.activeThreats > 0) "${state.activeThreats} ACTIVE THREATS REPORTED" else "ATTENTION REQUIRED"
                     "OFFLINE" -> "CONNECTION UNAVAILABLE"
+                    "RED" -> state.activeThreats.toString() + " ACTIVE THREATS REPORTED"
                     else -> "STATUS UNKNOWN"
                 }
 
@@ -184,6 +186,7 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val (nodeRatio, nodeSubtext, nodeSubColor) = when {
+                        !state.summaryAvailable -> Triple("—", "SUMMARY UNAVAILABLE", SteelMid)
                         state.totalNodes == 0 -> Triple("0", "NO NODES DETECTED", SteelMid)
                         state.onlineNodes > 0 -> Triple("${state.onlineNodes} / ${state.totalNodes}", "${state.onlineNodes} ONLINE", StatusSafe)
                         else -> Triple("0 / ${state.totalNodes}", "ALL NODES OFFLINE", StatusCritical)
@@ -236,17 +239,21 @@ fun DashboardScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "${state.activeThreats}",
+                                text = if (state.summaryAvailable) state.activeThreats.toString() else "—",
                                 fontFamily = FontFamilyDisplay,
                                 fontSize = 24.sp,
-                                color = if (state.activeThreats > 0) EmberOrange else BoneWhite,
+                                color = if (state.summaryAvailable && state.activeThreats > 0) EmberOrange else BoneWhite,
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = if (state.activeThreats > 0) "REQUIRES ACTION" else "NONE ACTIVE",
+                                text = when {
+                                    !state.summaryAvailable -> "SUMMARY UNAVAILABLE"
+                                    state.activeThreats > 0 -> "REQUIRES ACTION"
+                                    else -> "NONE ACTIVE"
+                                },
                                 fontFamily = FontFamilyMono,
                                 fontSize = 9.sp,
-                                color = if (state.activeThreats > 0) EmberOrange else SteelMid,
+                                color = if (state.summaryAvailable && state.activeThreats > 0) EmberOrange else SteelMid,
                             )
                         }
                     }
@@ -281,7 +288,7 @@ fun DashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "NO RECENT INCIDENTS",
+                                text = if (state.summaryAvailable) "NO RECENT INCIDENTS" else "RECENT INCIDENTS UNAVAILABLE",
                                 fontFamily = FontFamilyMono,
                                 fontSize = 11.sp,
                                 letterSpacing = 0.8.sp,
@@ -289,7 +296,11 @@ fun DashboardScreen(
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Edge node network reports no active security incidents.",
+                                text = if (state.summaryAvailable) {
+                                    "The backend reports no recent incidents."
+                                } else {
+                                    state.summaryError ?: "The dashboard request did not return recent incident data."
+                                },
                                 fontFamily = FontFamilyDisplay,
                                 fontSize = 13.sp,
                                 color = FogLight,

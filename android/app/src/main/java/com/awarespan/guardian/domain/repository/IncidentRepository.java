@@ -2,6 +2,7 @@ package com.awarespan.guardian.domain.repository;
 
 import com.awarespan.guardian.domain.model.HumanAnnotation;
 import com.awarespan.guardian.domain.model.Incident;
+import com.awarespan.guardian.domain.model.IncidentQueryResult;
 import com.awarespan.guardian.domain.model.IncidentState;
 import com.awarespan.guardian.domain.model.ThreatType;
 
@@ -16,10 +17,17 @@ import io.reactivex.rxjava3.core.Flowable;
  */
 public interface IncidentRepository {
 
-    /** Filtered, paginated query (network-first, local fallback). */
-    List<Incident> getIncidents(Integer page, Integer size, IncidentState state,
-                                ThreatType threatType, String nodeId,
-                                Instant from, Instant to);
+    /** Filtered, paginated query with explicit remote/cache provenance. */
+    IncidentQueryResult getIncidentsWithSource(Integer page, Integer size, IncidentState state,
+                                               ThreatType threatType, String nodeId,
+                                               Instant from, Instant to);
+
+    /** Compatibility convenience for callers that do not display freshness. */
+    default List<Incident> getIncidents(Integer page, Integer size, IncidentState state,
+                                        ThreatType threatType, String nodeId,
+                                        Instant from, Instant to) {
+        return getIncidentsWithSource(page, size, state, threatType, nodeId, from, to).getIncidents();
+    }
 
     Incident getIncidentById(String id);
 
