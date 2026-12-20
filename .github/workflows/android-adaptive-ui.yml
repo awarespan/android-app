@@ -77,7 +77,7 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           # Build tooling remains on Android 17.0 while the emulator system
-          # image is Android 18 Beta (API 38).
+          # image is Android 18 Beta (Dev preview).
           api-level: "37.0"
           system-image-api-level: "Dev"
           target: google_apis

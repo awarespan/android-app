@@ -24,4 +24,4 @@ The compact layout keeps the existing bottom bar on top-level destinations and h
 
 - JVM unit tests cover the 599dp, 600dp, 839dp, and 840dp boundaries.
 - Android 17 (API 37.0) is the required emulator lane and renders each navigation presentation, saving screenshots as CI artifacts.
-- These tests validate navigation chrome and width classification. They validate the navigation chrome on Android 17 emulator images, not every page's multi-pane content or real fold posture. Android 18 currently exposes its preview SDK through the Dev package rather than the numeric android-38 platform package expected by the emulator runner; Android 18 preview testing remains a separate toolchain task.
+- These tests validate navigation chrome and width classification. They validate the navigation chrome on Android 17 emulator images, not every page's multi-pane content or real fold posture. The non-blocking Android 18 Beta lane uses Google's Dev preview emulator image while building the app against Android 17.0. This checks runtime compatibility but does not yet compile or target the Android 18 preview SDK.
