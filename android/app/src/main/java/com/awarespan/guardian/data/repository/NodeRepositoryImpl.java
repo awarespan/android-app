@@ -5,15 +5,17 @@ import com.awarespan.guardian.data.local.dao.NodeDao;
 import com.awarespan.guardian.data.local.entity.NodeEntity;
 import com.awarespan.guardian.data.remote.api.SipApiService;
 import com.awarespan.guardian.data.remote.dto.NodeDto;
-import com.awarespan.guardian.domain.model.AutopilotPolicy;
 import com.awarespan.guardian.domain.model.Location;
 import com.awarespan.guardian.domain.model.Node;
+import com.awarespan.guardian.domain.model.NodeDetailQueryResult;
+import com.awarespan.guardian.domain.model.NodeQueryResult;
 import com.awarespan.guardian.domain.model.NodeStatus;
 import com.awarespan.guardian.domain.repository.NodeRepository;
 
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -35,78 +37,132 @@ public class NodeRepositoryImpl implements NodeRepository {
     }
 
     @Override
-    public List<Node> getNodes() {
+    public NodeQueryResult getNodesWithSource() {
+        String refreshFailure;
         try {
             var response = api.getNodes().execute();
             if (response.isSuccessful() && response.body() != null) {
                 List<NodeEntity> entities = new ArrayList<>();
                 List<Node> out = new ArrayList<>();
                 for (NodeDto dto : response.body()) {
-                    if (dto == null || dto.nodeId == null || dto.nodeId.isBlank()) continue;
+                    if (dto == null || dto.nodeId == null || dto.nodeId.isBlank()) {
+                        throw new IllegalStateException("Node API returned a record without an ID");
+                    }
                     entities.add(toEntity(dto));
                     out.add(toDomain(dto));
                 }
-                dao.upsertAll(entities);
+                if (!entities.isEmpty()) dao.upsertAll(entities);
                 logger.logSyncEvent("NodeSync", out.size(), 0);
-                return out;
-            } else {
-                logger.warn("Sync", "Node query returned status " + response.code() + "; falling back to cache");
+                return new NodeQueryResult(out, NodeQueryResult.Source.REMOTE, null);
             }
+            if (response.isSuccessful()) {
+                return new NodeQueryResult(Collections.emptyList(), NodeQueryResult.Source.UNAVAILABLE,
+                        "Node request returned an empty response body");
+            }
+            refreshFailure = "Node request failed (HTTP " + response.code() + ")";
+            if (!allowsCacheFallback(response.code())) {
+                return new NodeQueryResult(Collections.emptyList(), NodeQueryResult.Source.UNAVAILABLE, refreshFailure);
+            }
+            logger.warn("Sync", refreshFailure + "; checking the local node cache");
         } catch (IOException e) {
-            logger.warn("Sync", "Node query network failure; falling back to cache", e);
-        } catch (RuntimeException e) {
-            logger.warn("Sync", "Node query unexpected error; falling back to cache", e);
+            refreshFailure = "Node refresh failed because the network request could not complete";
+            logger.warn("Sync", refreshFailure + "; checking the local node cache", e);
         }
 
         List<Node> cached = new ArrayList<>();
-        for (NodeEntity e : dao.getAll()) cached.add(toDomain(e));
-        return cached;
+        for (NodeEntity entity : dao.getAll()) cached.add(toDomain(entity));
+        return new NodeQueryResult(cached,
+                cached.isEmpty() ? NodeQueryResult.Source.UNAVAILABLE : NodeQueryResult.Source.CACHE,
+                refreshFailure);
     }
 
     @Override
-    public Node getNodeById(String nodeId) {
-        if (nodeId == null) return null;
-        for (Node n : getNodes()) {
-            if (nodeId.equals(n.getNodeId())) return n;
+    public NodeDetailQueryResult getNodeByIdWithSource(String nodeId) {
+        if (nodeId == null || nodeId.isBlank()) {
+            return new NodeDetailQueryResult(null, NodeQueryResult.Source.UNAVAILABLE,
+                    "A node ID is required");
         }
-        return null;
+
+        String refreshFailure;
+        try {
+            var response = api.getNode(nodeId).execute();
+            if (response.isSuccessful() && response.body() != null) {
+                NodeDto dto = response.body();
+                if (dto.nodeId == null || dto.nodeId.isBlank()) {
+                    throw new IllegalStateException("Node detail response did not contain a node ID");
+                }
+                dao.upsertAll(Collections.singletonList(toEntity(dto)));
+                logger.logSyncEvent("NodeDetailSync", 1, 0);
+                return new NodeDetailQueryResult(toDomain(dto), NodeQueryResult.Source.REMOTE, null);
+            }
+            if (response.isSuccessful()) {
+                return new NodeDetailQueryResult(null, NodeQueryResult.Source.UNAVAILABLE,
+                        "Node detail request returned an empty response body");
+            }
+            refreshFailure = "Node detail request failed (HTTP " + response.code() + ")";
+            // Do not revive a cached record for authorization or not-found responses.
+            if (!allowsCacheFallback(response.code())) {
+                return new NodeDetailQueryResult(null, NodeQueryResult.Source.UNAVAILABLE, refreshFailure);
+            }
+            logger.warn("Sync", refreshFailure + "; checking the local node cache");
+        } catch (IOException e) {
+            refreshFailure = "Node detail refresh failed because the network request could not complete";
+            logger.warn("Sync", refreshFailure + "; checking the local node cache", e);
+        }
+
+        NodeEntity cachedEntity = dao.getById(nodeId);
+        if (cachedEntity == null) {
+            return new NodeDetailQueryResult(null, NodeQueryResult.Source.UNAVAILABLE, refreshFailure);
+        }
+        return new NodeDetailQueryResult(toDomain(cachedEntity), NodeQueryResult.Source.CACHE, refreshFailure);
+    }
+
+    private static boolean allowsCacheFallback(int statusCode) {
+        return statusCode == 408 || statusCode == 429 || statusCode >= 500;
     }
 
     private NodeEntity toEntity(NodeDto dto) {
-        NodeEntity e = new NodeEntity();
-        e.nodeId = dto.nodeId;
-        e.name = dto.name;
-        e.status = dto.status;
-        e.latitude = dto.latitude;
-        e.longitude = dto.longitude;
-        e.lastHeartbeatEpochMs = parseInstant(dto.lastHeartbeat) != null
-                ? parseInstant(dto.lastHeartbeat).toEpochMilli() : 0;
-        e.batteryLevel = dto.batteryLevel;
-        e.firmwareVersion = dto.firmwareVersion;
-        e.policyJson = dto.autopilotPolicy != null ? gson.toJson(dto.autopilotPolicy) : null;
-        return e;
+        NodeEntity entity = new NodeEntity();
+        entity.nodeId = dto.nodeId;
+        entity.name = dto.name;
+        entity.status = dto.status;
+        entity.latitude = dto.latitude;
+        entity.longitude = dto.longitude;
+        Instant heartbeat = parseInstant(dto.lastHeartbeat);
+        entity.lastHeartbeatEpochMs = heartbeat != null ? heartbeat.toEpochMilli() : 0;
+        entity.batteryLevel = dto.batteryLevel;
+        entity.firmwareVersion = dto.firmwareVersion;
+        entity.policyJson = dto.autopilotPolicy != null ? gson.toJson(dto.autopilotPolicy) : null;
+        return entity;
     }
 
     private Node toDomain(NodeDto dto) {
         List<com.awarespan.guardian.domain.model.VolunteerSource> sources = new ArrayList<>();
         if (dto.volunteerSources != null) {
-            for (com.awarespan.guardian.data.remote.dto.VolunteerSourceDto s : dto.volunteerSources) {
-                if (s == null) continue;
+            for (com.awarespan.guardian.data.remote.dto.VolunteerSourceDto source : dto.volunteerSources) {
+                if (source == null) continue;
                 sources.add(new com.awarespan.guardian.domain.model.VolunteerSource(
-                        s.sourceId,
-                        s.deviceName,
-                        com.awarespan.guardian.domain.model.VolunteerSource.SourceType.fromString(s.sourceType),
-                        com.awarespan.guardian.domain.model.VolunteerSource.SourceStatus.fromString(s.status),
-                        s.deviceModel,
-                        parseInstant(s.lastSeen)
+                        source.sourceId,
+                        source.deviceName,
+                        com.awarespan.guardian.domain.model.VolunteerSource.SourceType.fromString(source.sourceType),
+                        com.awarespan.guardian.domain.model.VolunteerSource.SourceStatus.fromString(source.status),
+                        source.deviceModel,
+                        parseInstant(source.lastSeen)
                 ));
             }
         }
         return new Node(dto.nodeId, dto.name,
                 new Location(dto.latitude, dto.longitude, "", 0),
                 safeStatus(dto.status), parseInstant(dto.lastHeartbeat),
-                dto.batteryLevel, dto.firmwareVersion, AutopilotPolicy.disabled(),
-                sources);
+                dto.batteryLevel, dto.firmwareVersion, null,
+                sources, dto.volunteerSources != null);
+    }
+
+    private Node toDomain(NodeEntity entity) {
+        return new Node(entity.nodeId, entity.name,
+                new Location(entity.latitude, entity.longitude, "", 0), safeStatus(entity.status),
+                entity.lastHeartbeatEpochMs > 0 ? Instant.ofEpochMilli(entity.lastHeartbeatEpochMs) : null,
+                entity.batteryLevel, entity.firmwareVersion, null, null, false);
     }
 
     private static Instant parseInstant(String value) {
@@ -122,12 +178,5 @@ public class NodeRepositoryImpl implements NodeRepository {
         if (value == null) return NodeStatus.UNKNOWN;
         try { return NodeStatus.valueOf(value); }
         catch (IllegalArgumentException ignored) { return NodeStatus.UNKNOWN; }
-    }
-
-    private Node toDomain(NodeEntity e) {
-        return new Node(e.nodeId, e.name,
-                new Location(e.latitude, e.longitude, "", 0), safeStatus(e.status),
-                e.lastHeartbeatEpochMs > 0 ? Instant.ofEpochMilli(e.lastHeartbeatEpochMs) : null,
-                e.batteryLevel, e.firmwareVersion, AutopilotPolicy.disabled());
     }
 }

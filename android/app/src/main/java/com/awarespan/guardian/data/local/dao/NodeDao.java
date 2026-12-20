@@ -16,4 +16,7 @@ public interface NodeDao {
 
     @Query("SELECT * FROM nodes")
     List<NodeEntity> getAll();
+
+    @Query("SELECT * FROM nodes WHERE nodeId = :nodeId LIMIT 1")
+    NodeEntity getById(String nodeId);
 }

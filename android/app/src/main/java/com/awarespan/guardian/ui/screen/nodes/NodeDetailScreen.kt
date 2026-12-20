@@ -85,9 +85,22 @@ fun NodeDetailScreen(
                 )
             }
 
-            if (node == null) {
+            if (node == null && state.selectedNodeLoading) {
                 AwarespanLoadingView(message = "READING NODE REGISTRY…")
+            } else if (node == null) {
+                AwarespanErrorView(
+                    error = state.selectedNodeError ?: "Node detail is unavailable",
+                    onRetry = { viewModel.selectNode(nodeId) }
+                )
             } else {
+                if (state.selectedNodeIsCached && state.selectedNodeRefreshFailure != null) {
+                    Text(
+                        text = "CACHED NODE DETAIL — LIVE REFRESH FAILED. " + state.selectedNodeRefreshFailure,
+                        fontFamily = FontFamilyMono,
+                        fontSize = 10.sp,
+                        color = NodeOffline,
+                    )
+                }
                 val effectiveStatus = node.effectiveStatus
                 val statusColor = when (effectiveStatus) {
                     NodeStatus.ONLINE -> NodeOnline
@@ -276,9 +289,16 @@ fun NodeDetailScreen(
                                     }
                                 }
                             }
+                        } else if (!node.volunteerSourcesAvailable) {
+                            Text(
+                                text = "VOLUNTEER SOURCE INVENTORY UNAVAILABLE — the current node API response does not expose this data. An empty list here does not mean no devices are connected.",
+                                fontFamily = FontFamilyDisplay,
+                                fontSize = 12.sp,
+                                color = FogLight,
+                            )
                         } else {
                             Text(
-                                text = "No external camera or microphone volunteer devices are currently streaming to this edge node.",
+                                text = "The node API reports no volunteer camera or microphone sources.",
                                 fontFamily = FontFamilyDisplay,
                                 fontSize = 12.sp,
                                 color = FogLight,

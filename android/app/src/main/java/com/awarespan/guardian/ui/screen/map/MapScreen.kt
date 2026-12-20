@@ -32,6 +32,7 @@ import com.awarespan.guardian.domain.model.Node
 import com.awarespan.guardian.ui.components.AwarespanBadge
 import com.awarespan.guardian.ui.components.AwarespanButton
 import com.awarespan.guardian.ui.components.AwarespanCard
+import com.awarespan.guardian.ui.components.AwarespanErrorView
 import com.awarespan.guardian.ui.components.AwarespanLoadingView
 import com.awarespan.guardian.ui.components.ButtonVariant
 import com.awarespan.guardian.ui.theme.BoneWhite
@@ -95,6 +96,11 @@ fun MapScreen(
 
             if (state.loading) {
                 AwarespanLoadingView(message = "ACQUIRING SECTOR COORDINATES…")
+            } else if (state.error != null) {
+                AwarespanErrorView(
+                    error = state.error ?: "Map telemetry is unavailable",
+                    onRetry = { viewModel.refresh() }
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -102,6 +108,16 @@ fun MapScreen(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (state.nodeDataIsCached && state.nodeRefreshFailure != null) {
+                        item {
+                            Text(
+                                text = "CACHED NODE COORDINATES — LIVE REFRESH FAILED. " + state.nodeRefreshFailure,
+                                fontFamily = FontFamilyMono,
+                                fontSize = 10.sp,
+                                color = StatusWarning,
+                            )
+                        }
+                    }
                     // Tactical Radar Canvas
                     item {
                         TacticalRadarCanvas(

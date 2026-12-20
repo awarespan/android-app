@@ -111,3 +111,7 @@ The Android client establishes a persistent connection via [`SipWebSocketClient`
 ## 5. Security & Isolation Guarantee
 
 The client interacts exclusively with the authenticated Spring Boot gateway over TLS. No direct socket, SSH, or MQTT connections are ever initiated to edge Raspberry Pi nodes or backing database servers.
+
+## Dataset APIs
+
+The canonical Spring Boot backend does not currently expose the Android client's former /api/v1/dataset/stats or /api/v1/dataset/export routes. The stats method used to turn every failure into three zero counts, falsely implying an empty dataset; that unsupported zero-fallback method has been removed. Do not surface dataset counts or export actions until a server route, permission model, and contract tests are implemented.
