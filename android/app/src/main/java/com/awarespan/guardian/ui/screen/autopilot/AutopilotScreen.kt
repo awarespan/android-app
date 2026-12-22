@@ -87,10 +87,17 @@ fun AutopilotScreen(
 
             if (state.loading) {
                 AwarespanLoadingView(message = "READING ACTIVE POLICY RULES…")
+            } else if (!state.policyAvailable) {
+                AwarespanErrorView(
+                    error = state.error ?: "Gateway policy unavailable",
+                    onRetry = { viewModel.loadPolicy(state.nodeId) },
+                )
             } else {
                 // Sync State Card
                 val (syncLabel, syncColor) = when (state.syncStatus) {
-                    PolicySyncStatus.SYNCHRONIZED -> "POLICY CONFIRMED SYNCED" to StatusSafe
+                    PolicySyncStatus.GATEWAY_POLICY -> "GATEWAY POLICY" to FogLight
+                    PolicySyncStatus.AWAITING_NODE -> "AWAITING NODE CONFIRMATION" to StatusWarning
+                    PolicySyncStatus.SYNCHRONIZED -> "NODE CONFIRMED" to StatusSafe
                     PolicySyncStatus.PENDING_LOCAL_CHANGES -> "UNSAVED LOCAL CHANGES" to StatusWarning
                     PolicySyncStatus.APPLYING_CHANGES -> "SYNCHRONIZING WITH BACKEND…" to EmberOrange
                     PolicySyncStatus.SYNC_FAILED -> "SYNC REJECTED / FAILED" to StatusCritical
@@ -115,7 +122,7 @@ fun AutopilotScreen(
                         state.lastSyncTimestamp?.let {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "CONFIRMED TIMESTAMP: ${formatTimestamp(it)}",
+                                text = "POLICY TIMESTAMP: ${formatTimestamp(it)}",
                                 fontFamily = FontFamilyMono,
                                 fontSize = 10.sp,
                                 color = SteelMid
@@ -133,6 +140,11 @@ fun AutopilotScreen(
                         }
                     }
                 }
+
+                Text(
+                    text = "Visual models detect person and dog presence and supported weapon classes. Aggression, dog-threat behavior and other threats are research. Device confirmation can arrive after a gateway save.",
+                    color = FogLight,
+                )
 
                 // Autopilot Enabled Toggle
                 AwarespanCard(modifier = Modifier.fillMaxWidth()) {
@@ -319,7 +331,7 @@ fun AutopilotScreen(
                 // Submit Action
                 Spacer(Modifier.height(8.dp))
                 AwarespanButton(
-                    text = if (state.syncStatus == PolicySyncStatus.APPLYING_CHANGES) "SYNCHRONIZING RULES…" else "CONFIRM & APPLY POLICY",
+                    text = if (state.syncStatus == PolicySyncStatus.APPLYING_CHANGES) "SYNCHRONIZING RULES…" else "SAVE GATEWAY POLICY",
                     onClick = { viewModel.applyPolicyChanges() },
                     variant = ButtonVariant.PRIMARY,
                     loading = state.syncStatus == PolicySyncStatus.APPLYING_CHANGES,

@@ -21,6 +21,7 @@ public class NodeTest {
         assertTrue(node.isOnline());
         assertTrue(node.isFreshlyOnline());
         assertEquals(NodeStatus.ONLINE, node.getEffectiveStatus());
+        assertEquals(Node.TelemetryFreshness.FRESH, node.getTelemetryFreshness());
     }
 
     @Test
@@ -34,6 +35,7 @@ public class NodeTest {
         // Heartbeat policy detects expired silence
         assertFalse(node.isFreshlyOnline());
         assertEquals(NodeStatus.OFFLINE, node.getEffectiveStatus());
+        assertEquals(Node.TelemetryFreshness.STALE, node.getTelemetryFreshness());
     }
 
     @Test
@@ -46,6 +48,7 @@ public class NodeTest {
 
         assertFalse(node.isFreshlyOnline());
         assertEquals(NodeStatus.OFFLINE, node.getEffectiveStatus());
+        assertEquals(Node.TelemetryFreshness.UNAVAILABLE, node.getTelemetryFreshness());
     }
 
     @Test
