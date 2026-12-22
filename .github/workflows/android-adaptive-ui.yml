@@ -1,0 +1,129 @@
+name: AWARESPAN Adaptive UI Smoke
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-adaptive-ui.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-adaptive-ui.yml'
+
+jobs:
+  emulator-ui-smoke:
+    name: Compose navigation smoke tests (Android 17 / API 37.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Enable KVM on the hosted runner
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+
+      - name: Run Compose tests on Android 17 emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: "37.0"
+          target: google_apis
+          arch: x86_64
+          disable-linux-hw-accel: false
+          profile: pixel_2
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 1200
+          disable-animations: true
+          script: |
+            set +e; adb shell getprop ro.build.fingerprint; adb shell getprop ro.build.version.codename; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
+
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awarespan-adaptive-ui-screenshots-android-17
+          path: |
+            artifacts/adaptive-ui/
+            android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
+          retention-days: 7
+
+  android-18-beta1:
+    name: Android 18 Beta 1 runtime compatibility (API 38.0-beta1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install current SDK tools and Android 18 emulator
+        run: |
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          "$SDKMANAGER" --install "cmdline-tools;latest" --channel=3
+          LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
+          echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
+          { yes || true; } | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
+          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "emulator" "system-images;android-38.0-beta1;google_apis_ps16k;x86_64" --channel=3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Enable KVM on the hosted runner
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+
+      - name: Run Compose tests on Android 18 Beta 1 emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: '37.0'
+          system-image-api-level: '38.0-beta1'
+          target: google_apis_ps16k
+          arch: x86_64
+          disable-linux-hw-accel: false
+          profile: pixel_6
+          channel: beta
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 1200
+          disable-animations: true
+          script: |
+            set +e; adb shell getprop ro.build.fingerprint; adb shell getprop ro.build.version.codename; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
+
+      - name: Upload Android 18 Beta screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awarespan-adaptive-ui-screenshots-android-18-beta1
+          path: |
+            artifacts/adaptive-ui/
+            android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
+          retention-days: 7

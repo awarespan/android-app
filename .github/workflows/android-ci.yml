@@ -51,10 +51,10 @@ jobs:
           cd android
           ./gradlew testDebugUnitTest :shared:allTests --no-daemon --stacktrace
 
-      - name: Build Debug APK
+      - name: Build debug and unsigned release APKs
         run: |
           cd android
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace
 
       - name: Upload Test Results
         if: always()
@@ -70,6 +70,15 @@ jobs:
         with:
           name: awarespan-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+      - name: Upload unsigned release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awarespan-unsigned-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
           retention-days: 7
 
   android18-preview-build:

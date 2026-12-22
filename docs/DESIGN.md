@@ -197,7 +197,7 @@ Full-bleed dark sections with no visible container borders. Page max-width 1280p
 
 **3-5 Example Component Prompts**
 
-1. Create a Primary Action Button: #ff4f2b background, #000000 text, 9999px radius, compact pill padding. Use this filled treatment for the main CTA.
+1. Create a Primary Action Button: #ff4f2b background, #000000 text, 0px radius, compact rectangular padding. Use this filled treatment for the main CTA.
 
 2. **Full-Bleed Statement Band**: Full-width #ff4f2b background, 80px vertical padding. Centered text in TWK Everett weight 400, 36px, #000000, line-height 1.2. Bleeds to all viewport edges — no max-width container.
 
