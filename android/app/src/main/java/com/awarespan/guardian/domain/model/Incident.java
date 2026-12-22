@@ -1,5 +1,7 @@
 package com.awarespan.guardian.domain.model;
 
+import com.awarespan.shared.domain.model.IncidentState;
+
 import java.time.Instant;
 import java.util.List;
 

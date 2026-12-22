@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.awarespan.guardian.domain.model.IncidentState
+import com.awarespan.shared.domain.model.IncidentState
 import com.awarespan.guardian.ui.components.AwarespanButton
 import com.awarespan.guardian.ui.components.AwarespanEmptyView
 import com.awarespan.guardian.ui.components.AwarespanLoadingView

@@ -49,7 +49,7 @@ jobs:
       - name: Run Unit Tests
         run: |
           cd android
-          ./gradlew testDebugUnitTest --no-daemon --stacktrace
+          ./gradlew testDebugUnitTest :shared:allTests --no-daemon --stacktrace
 
       - name: Build Debug APK
         run: |
@@ -69,5 +69,66 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: awarespan-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+  android18-preview-build:
+    name: Android 18 Beta 1 compile/target preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install Android 18 Dev SDK and workaround build tools
+        run: |
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          "$SDKMANAGER" --install "cmdline-tools;latest" --channel=3
+          LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
+          echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
+          yes | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
+          "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "platforms;android-37.0" "platforms;android-38.0-beta1" "build-tools;38.0.0-rc2" --channel=3
+          # The public Beta1 SDK package is versioned android-38.0-beta1,
+          # while the preview Gradle DSL resolves the codename directory android-Dev.
+          # Create a metadata-consistent alias for the preview build only.
+          if [ ! -d "$SDK_ROOT/platforms/android-Dev" ]; then cp -a "$SDK_ROOT/platforms/android-38.0-beta1" "$SDK_ROOT/platforms/android-Dev"; fi
+          sed -i 's#Pkg.Path=platforms;android-38.0-beta1#Pkg.Path=platforms;android-Dev#' "$SDK_ROOT/platforms/android-Dev/source.properties"
+          if [ -f "$SDK_ROOT/platforms/android-Dev/package.xml" ]; then sed -i 's#platforms;android-38.0-beta1#platforms;android-Dev#g' "$SDK_ROOT/platforms/android-Dev/package.xml"; fi
+          grep -E 'Pkg.Path|AndroidVersion' "$SDK_ROOT/platforms/android-Dev/source.properties"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build Android 18 preview-target APK
+        run: |
+          cd android
+          ./gradlew -Pandroid18Preview=true assembleDebug --no-daemon --stacktrace
+
+      - name: Verify Android 18 preview target in APK manifest
+        run: |
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          if [ -n "$ANDROID_HOME" ]; then SDK_ROOT="$ANDROID_HOME"; elif [ -n "$ANDROID_SDK_ROOT" ]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$SDK_ROOT/build-tools/38.0.0-rc2/aapt"
+          "$AAPT" dump badging "$APK" | tee /tmp/awarespan-preview-badging.txt
+          grep -Eq "targetSdkVersion:'Dev'" /tmp/awarespan-preview-badging.txt
+          grep -Eq "compileSdkVersionCodename='DEV'" /tmp/awarespan-preview-badging.txt
+
+      - name: Upload Android 18 preview-target APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awarespan-android18-preview-target-apk
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7

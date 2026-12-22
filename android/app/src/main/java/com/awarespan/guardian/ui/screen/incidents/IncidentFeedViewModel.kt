@@ -3,7 +3,7 @@ package com.awarespan.guardian.ui.screen.incidents
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awarespan.guardian.domain.model.Incident
-import com.awarespan.guardian.domain.model.IncidentState
+import com.awarespan.shared.domain.model.IncidentState
 import com.awarespan.guardian.domain.model.ThreatType
 import com.awarespan.guardian.domain.repository.IncidentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
