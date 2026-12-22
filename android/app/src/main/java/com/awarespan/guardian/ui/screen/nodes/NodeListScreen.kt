@@ -182,7 +182,7 @@ private fun NodeCard(node: Node, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "HEARTBEAT: ${formatTime(node.lastHeartbeat)}",
+                    text = "HEARTBEAT ${node.telemetryFreshness.name}: ${formatTime(node.lastHeartbeat)}",
                     fontFamily = FontFamilyMono,
                     fontSize = 10.sp,
                     color = FogLight,

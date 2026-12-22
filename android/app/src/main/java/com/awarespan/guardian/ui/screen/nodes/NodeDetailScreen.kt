@@ -152,7 +152,7 @@ fun NodeDetailScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "LAST HEARTBEAT",
+                                text = "HEARTBEAT ${node.telemetryFreshness.name}",
                                 fontFamily = FontFamilyMono,
                                 fontSize = 11.sp,
                                 color = FogLight,

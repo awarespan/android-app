@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awarespan.guardian.domain.model.AutopilotPolicy
 import com.awarespan.guardian.domain.model.AutopilotState
-import com.awarespan.guardian.domain.model.EscalationRules
-import com.awarespan.guardian.domain.model.SafetyConstraints
 import com.awarespan.guardian.domain.model.ThreatType
 import com.awarespan.guardian.domain.usecase.GetAutopilotPolicyUseCase
 import com.awarespan.guardian.domain.usecase.UpdateAutopilotPolicyUseCase
@@ -19,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 enum class PolicySyncStatus {
+    GATEWAY_POLICY,
+    AWAITING_NODE,
     SYNCHRONIZED,
     PENDING_LOCAL_CHANGES,
     APPLYING_CHANGES,
@@ -31,9 +31,10 @@ data class AutopilotUiState(
     val enabled: Boolean = false,
     val confidenceThreshold: Double = 0.85,
     val deterrenceTimeoutSeconds: Int = 5,
-    val allowedThreatTypes: Set<ThreatType> = setOf(ThreatType.WEAPON, ThreatType.ASSAULT),
+    val allowedThreatTypes: Set<ThreatType> = emptySet(),
+    val policyAvailable: Boolean = false,
     val lastSyncTimestamp: Instant? = null,
-    val syncStatus: PolicySyncStatus = PolicySyncStatus.SYNCHRONIZED,
+    val syncStatus: PolicySyncStatus = PolicySyncStatus.GATEWAY_POLICY,
     val statusMessage: String? = null,
     val error: String? = null,
 )
@@ -47,16 +48,19 @@ class AutopilotViewModel @Inject constructor(
     private val initialNodeId: String = savedStateHandle["nodeId"] ?: "global"
     private val _uiState = MutableStateFlow(AutopilotUiState(nodeId = initialNodeId))
     val uiState: StateFlow<AutopilotUiState> = _uiState
+    private var savedPolicy: AutopilotPolicy? = null
 
     init {
         loadPolicy(initialNodeId)
     }
 
     fun loadPolicy(nodeId: String) {
-        _uiState.value = _uiState.value.copy(loading = true, error = null, nodeId = nodeId)
+        savedPolicy = null
+        _uiState.value = AutopilotUiState(nodeId = nodeId)
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val policy = getPolicyUseCase.execute(nodeId)
+                savedPolicy = policy
                 _uiState.value = _uiState.value.copy(
                     loading = false,
                     enabled = policy.isEnabled,
@@ -64,8 +68,9 @@ class AutopilotViewModel @Inject constructor(
                     deterrenceTimeoutSeconds = policy.deterrenceTimeoutSeconds,
                     allowedThreatTypes = policy.allowedThreatTypes,
                     lastSyncTimestamp = policy.lastSyncTimestamp,
-                    syncStatus = PolicySyncStatus.SYNCHRONIZED,
-                    statusMessage = "Policy synchronized with backend system of record.",
+                    policyAvailable = true,
+                    syncStatus = policy.toSyncStatus(),
+                    statusMessage = null,
                     error = null
                 )
             } catch (e: Exception) {
@@ -110,6 +115,8 @@ class AutopilotViewModel @Inject constructor(
 
     fun applyPolicyChanges() {
         val s = _uiState.value
+        val original = savedPolicy ?: return
+        if (s.syncStatus == PolicySyncStatus.APPLYING_CHANGES) return
         _uiState.value = s.copy(
             syncStatus = PolicySyncStatus.APPLYING_CHANGES,
             error = null,
@@ -121,23 +128,24 @@ class AutopilotViewModel @Inject constructor(
             s.allowedThreatTypes,
             s.confidenceThreshold,
             s.deterrenceTimeoutSeconds,
-            EscalationRules.defaults(),
-            SafetyConstraints.defaults(),
-            AutopilotState.ACTIVE,
-            Instant.now()
+            original.escalationRules,
+            original.safetyConstraints,
+            original.syncState,
+            original.lastSyncTimestamp
         )
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val confirmed = updatePolicyUseCase.execute(s.nodeId, newPolicy)
+                savedPolicy = confirmed
                 _uiState.value = _uiState.value.copy(
                     enabled = confirmed.isEnabled,
                     confidenceThreshold = confirmed.confidenceThreshold,
                     deterrenceTimeoutSeconds = confirmed.deterrenceTimeoutSeconds,
                     allowedThreatTypes = confirmed.allowedThreatTypes,
-                    lastSyncTimestamp = confirmed.lastSyncTimestamp ?: Instant.now(),
-                    syncStatus = PolicySyncStatus.SYNCHRONIZED,
-                    statusMessage = "Confirmed: Policy applied and active on edge node.",
+                    lastSyncTimestamp = confirmed.lastSyncTimestamp,
+                    syncStatus = confirmed.toSyncStatus(),
+                    statusMessage = "Policy saved by the gateway.",
                     error = null
                 )
             } catch (e: Exception) {
@@ -149,4 +157,11 @@ class AutopilotViewModel @Inject constructor(
             }
         }
     }
+}
+
+private fun AutopilotPolicy.toSyncStatus(): PolicySyncStatus = when (syncState) {
+    AutopilotState.SYNC_PENDING -> PolicySyncStatus.AWAITING_NODE
+    AutopilotState.ACTIVE -> PolicySyncStatus.SYNCHRONIZED
+    AutopilotState.ERROR -> PolicySyncStatus.SYNC_FAILED
+    else -> PolicySyncStatus.GATEWAY_POLICY
 }

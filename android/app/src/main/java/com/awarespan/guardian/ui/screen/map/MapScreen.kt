@@ -145,7 +145,7 @@ fun MapScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = "${state.nodesWithLocation.size} ACTIVE",
+                                        text = "${state.nodesWithLocation.size} LOCATED",
                                         fontFamily = FontFamilyDisplay,
                                         fontSize = 15.sp,
                                         color = BoneWhite
@@ -257,7 +257,13 @@ fun MapScreen(
                                             color = SteelMid
                                         )
                                     }
-                                    AwarespanBadge(text = "ONLINE", color = NodeOnline)
+                                    AwarespanBadge(
+                                        text = when (node.telemetryFreshness) {
+                                            Node.TelemetryFreshness.FRESH -> node.effectiveStatus.name
+                                            else -> node.telemetryFreshness.name
+                                        },
+                                        color = if (node.isFreshlyOnline) NodeOnline else StatusWarning,
+                                    )
                                 }
                             }
                         }

@@ -11,6 +11,8 @@ public final class Node {
     public static final Duration DEGRADED_AFTER = Duration.ofSeconds(90);   // 1 missed cycle
     public static final Duration OFFLINE_AFTER = Duration.ofSeconds(90);    // 3+ missed cycles
 
+    public enum TelemetryFreshness { FRESH, STALE, UNAVAILABLE }
+
     private final String nodeId;
     private final String name;
     private final Location location;
@@ -91,6 +93,11 @@ public final class Node {
         if (status == NodeStatus.OFFLINE) return NodeStatus.OFFLINE;
         if (lastHeartbeat == null || isStale(threshold)) return NodeStatus.OFFLINE;
         return status;
+    }
+
+    public TelemetryFreshness getTelemetryFreshness() {
+        if (lastHeartbeat == null) return TelemetryFreshness.UNAVAILABLE;
+        return isStale(OFFLINE_AFTER) ? TelemetryFreshness.STALE : TelemetryFreshness.FRESH;
     }
 
     /** Heartbeat staleness — mirrors NodeService evaluation on the gateway. */

@@ -62,6 +62,8 @@ public class AutopilotMapper {
 
     private static AutopilotState safeAutopilotState(String value) {
         if (value == null) return AutopilotState.DISABLED;
+        if ("PENDING".equals(value)) return AutopilotState.SYNC_PENDING;
+        if ("SYNCED".equals(value)) return AutopilotState.ACTIVE;
         try { return AutopilotState.valueOf(value); }
         catch (IllegalArgumentException ignored) { return AutopilotState.DISABLED; }
     }
