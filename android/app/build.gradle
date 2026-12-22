@@ -12,15 +12,23 @@ def apiBaseUrl = providers.gradleProperty('AWARESPAN_API_BASE_URL')
         .orElse('https://api.awarespan.bchbenjamin.in/')
         .get()
 def escapedBaseUrl = apiBaseUrl.replace('\\', '\\\\').replace('"', '\\"')
+def android18Preview = project.findProperty('android18Preview')?.toString()?.toBoolean() ?: false
 
 android {
     namespace 'com.awarespan.guardian'
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 0
+    if (android18Preview) {
+        compileSdkPreview = 'Dev'
+        // Beta 1's rc1 build-tools have a known issue. The current SDK
+        // repository publishes rc2, so use that newer preview build-tools package.
+        buildToolsVersion '38.0.0-rc2'
+    } else {
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 0
+            }
         }
+        buildToolsVersion '37.0.0'
     }
-    buildToolsVersion '37.0.0'
     signingConfigs {
         release {
             def keystorePath = System.getenv('AWARESPAN_KEYSTORE_FILE') ?: System.getenv('SIP_KEYSTORE_FILE')
@@ -44,7 +52,11 @@ android {
     defaultConfig {
         applicationId "com.awarespan.guardian"
         minSdk 26
-        targetSdk 37
+        if (android18Preview) {
+            targetSdkPreview = 'Dev'
+        } else {
+            targetSdk 37
+        }
         versionCode 8
         versionName "0.6.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -77,6 +89,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    implementation project(':shared')
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.3'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.3'

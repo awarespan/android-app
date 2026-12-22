@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.awarespan.guardian.domain.model.HumanLabel
 import com.awarespan.guardian.domain.model.Incident
-import com.awarespan.guardian.domain.model.IncidentState
+import com.awarespan.shared.domain.model.IncidentState
 import com.awarespan.guardian.ui.theme.BoneWhite
 import com.awarespan.guardian.ui.theme.EmberOrange
 import com.awarespan.guardian.ui.theme.FogLight
