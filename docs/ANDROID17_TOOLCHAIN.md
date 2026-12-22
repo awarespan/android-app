@@ -1,6 +1,6 @@
 # Android 17 toolchain baseline
 
-This branch moves the Android app build to the Android 17.0 SDK baseline.
+The default Android build uses the Android 17.0 SDK baseline.
 
 | Component | Version |
 |---|---|
@@ -18,7 +18,7 @@ AGP 9.1.1 is the minimum documented AGP release for Android API 37.0 and require
 
 ## Android 18
 
-Android 18 is currently Beta (API 38). The current stable AGP line supports Android API 37, not API 38, so this branch does not set targetSdk to 38 or claim Android 18 SDK compilation. The app can and should be runtime-tested on Android 18 Beta while built against API 37.0. Once AGP supports API 38 and the Android 18 SDK reaches the appropriate release milestone, a separate change can raise compileSdk/targetSdk to 38 after behavior-change testing.
+Third-party runtime compatibility is tracked independently of the compile and target SDK. The stable build continues to target API 37. The opt-in preview build below verifies preview packaging.
 
 ## CI
 

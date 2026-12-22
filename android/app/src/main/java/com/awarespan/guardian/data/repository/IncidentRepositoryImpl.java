@@ -9,6 +9,7 @@ import com.awarespan.guardian.data.remote.dto.VerificationRequest;
 import com.awarespan.guardian.domain.model.HumanAnnotation;
 import com.awarespan.guardian.domain.model.HumanLabel;
 import com.awarespan.guardian.domain.model.Incident;
+import com.awarespan.guardian.domain.model.IncidentQueryResult;
 import com.awarespan.shared.domain.model.IncidentState;
 import com.awarespan.guardian.domain.model.ThreatType;
 import com.awarespan.guardian.domain.repository.IncidentRepository;
@@ -42,9 +43,10 @@ public class IncidentRepositoryImpl implements IncidentRepository {
     }
 
     @Override
-    public List<Incident> getIncidents(Integer page, Integer size, IncidentState state,
-                                       ThreatType threatType, String nodeId,
-                                       Instant from, Instant to) {
+    public IncidentQueryResult getIncidentsWithSource(Integer page, Integer size, IncidentState state,
+                                                       ThreatType threatType, String nodeId,
+                                                       Instant from, Instant to) {
+        String refreshFailure;
         try {
             Response<PageDto<IncidentDto>> response = api.getIncidents(
                     page, size,
@@ -54,17 +56,19 @@ public class IncidentRepositoryImpl implements IncidentRepository {
                     from != null ? from.toString() : null,
                     to != null ? to.toString() : null).execute();
             if (response.isSuccessful() && response.body() != null) {
-                List<IncidentDto> dtos = response.body().content;
+                List<IncidentDto> dtos = response.body().content != null
+                        ? response.body().content : java.util.Collections.emptyList();
                 dao.upsertAll(mapper.toEntities(dtos));
                 List<Incident> out = new ArrayList<>(dtos.size());
                 for (IncidentDto d : dtos) out.add(mapper.toDomain(d));
                 logger.logSyncEvent("IncidentSync", out.size(), 0);
-                return out;
-            } else {
-                logger.warn("Sync", "Incident query returned status " + response.code() + "; falling back to cache");
+                return new IncidentQueryResult(out, IncidentQueryResult.Source.REMOTE, null);
             }
+            refreshFailure = "Incident request failed (HTTP " + response.code() + ")";
+            logger.warn("Sync", refreshFailure + "; falling back to cache");
         } catch (IOException e) {
-            logger.warn("Sync", "Incident query network failure; falling back to cache", e);
+            refreshFailure = "Incident refresh failed because the network request could not complete";
+            logger.warn("Sync", refreshFailure + "; falling back to cache", e);
         }
 
         int fallbackPage = page != null ? page : 0;
@@ -88,7 +92,7 @@ public class IncidentRepositoryImpl implements IncidentRepository {
                 (int) offsetLong)) {
             cached.add(mapper.toDomain(mapper.toDto(e)));
         }
-        return cached;
+        return new IncidentQueryResult(cached, IncidentQueryResult.Source.CACHE, refreshFailure);
     }
 
     @Override
@@ -111,17 +115,15 @@ public class IncidentRepositoryImpl implements IncidentRepository {
 
     @Override
     public Incident verifyIncident(String incidentId, HumanAnnotation annotation) {
-        String verdict = annotation.getLabel() == HumanLabel.TRUE_POSITIVE
-                ? "VERIFIED" : "REJECTED";
         VerificationRequest request = new VerificationRequest(
-                verdict, annotation.getLabel().name(), annotation.getNotes());
+                annotation.getLabel().name(), annotation.getNotes(), annotation.getConfidence());
         try {
             Response<IncidentDto> response =
                     api.verifyIncident(incidentId, request).execute();
             if (response.isSuccessful() && response.body() != null) {
                 IncidentDto dto = response.body();
                 dao.upsert(mapper.toEntity(dto));
-                logger.info("Verification", "Incident " + incidentId + " verified with verdict: " + verdict);
+                logger.info("Verification", "Incident " + incidentId + " verified with label: " + request.label);
                 return mapper.toDomain(dto);
             }
             logger.warn("Verification", "Verification failed for " + incidentId + ": HTTP " + response.code());

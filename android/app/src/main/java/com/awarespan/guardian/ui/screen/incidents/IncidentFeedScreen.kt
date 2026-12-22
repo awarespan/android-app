@@ -130,9 +130,13 @@ fun IncidentFeedScreen(
             }
         }
 
-        if ((state.isServingCache || state.isOffline) && state.filteredIncidents.isNotEmpty()) {
+        if (state.refreshFailure != null && state.filteredIncidents.isNotEmpty()) {
             AwarespanOfflineBanner(
-                message = "Backend unreachable — Showing cached data",
+                message = if (state.isServingCache) {
+                    "Feed refresh failed — showing cached data (" + state.refreshFailure + ")"
+                } else {
+                    "Feed refresh failed — previously loaded records may be stale (" + state.refreshFailure + ")"
+                },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
@@ -142,10 +146,10 @@ fun IncidentFeedScreen(
             state.loading && state.filteredIncidents.isEmpty() -> {
                 AwarespanLoadingView(message = "STREAMING INCIDENTS…")
             }
-            state.filteredIncidents.isEmpty() && (state.isServingCache || state.isOffline) -> {
+            state.filteredIncidents.isEmpty() && state.refreshFailure != null -> {
                 AwarespanEmptyView(
-                    title = "NO CACHED INCIDENTS",
-                    message = "Backend unreachable and no local incident records were found."
+                    title = "INCIDENT FEED UNAVAILABLE",
+                    message = state.refreshFailure + ". No incident records could be displayed."
                 )
             }
             state.filteredIncidents.isEmpty() -> {

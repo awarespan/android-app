@@ -2,7 +2,6 @@ package com.awarespan.guardian.ui.screen.incidents
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.awarespan.guardian.data.remote.api.SipApiService
 import com.awarespan.guardian.domain.model.Incident
 import com.awarespan.shared.domain.model.IncidentState
 import com.awarespan.guardian.domain.model.ThreatType
@@ -44,12 +43,12 @@ data class FeedUiState(
     val searchQuery: String = "",
     val isOffline: Boolean = false,
     val isServingCache: Boolean = false,
+    val refreshFailure: String? = null,
 )
 
 @HiltViewModel
 class IncidentFeedViewModel @Inject constructor(
     private val incidentRepository: IncidentRepository,
-    private val api: SipApiService,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FeedUiState())
     val uiState: StateFlow<FeedUiState> = _uiState
@@ -62,40 +61,34 @@ class IncidentFeedViewModel @Inject constructor(
         val s = _uiState.value
         _uiState.value = s.copy(loading = true)
         viewModelScope.launch(Dispatchers.IO) {
-            val isConnected = try {
-                val health = api.getBackendHealth().execute()
-                health.isSuccessful && health.body()?.get("status")?.toString() == "UP"
-            } catch (_: Exception) { false }
             try {
-                // Fetch up to 100 recent incidents (repository handles network fetch and Room fallback)
-                val rawIncidents = incidentRepository.getIncidents(
+                // Use the provenance of this exact authenticated data request.
+                val result = incidentRepository.getIncidentsWithSource(
                     0, 100, null, s.typeFilter, null, null, null
                 )
-
-                // Deduplicate by ID and sort chronologically descending
-                val deduplicated = rawIncidents
+                val deduplicated = result.incidents
                     .distinctBy { it.id }
                     .sortedByDescending { it.timestamp }
-
-                val isServingCache = !isConnected
                 val filtered = applyFilter(deduplicated, s.filterCategory, s.searchQuery)
 
                 _uiState.value = s.copy(
                     loading = false,
                     incidents = deduplicated,
                     filteredIncidents = filtered,
-                    isOffline = !isConnected,
-                    isServingCache = isServingCache,
+                    isOffline = result.isFromCache,
+                    isServingCache = result.isFromCache,
+                    refreshFailure = result.refreshFailure,
                 )
-            } catch (_: Exception) {
-                // Network or repository exception: serve cached data from memory/Room
+            } catch (e: Exception) {
+                // Unexpected mapping/programming errors are surfaced, not passed off as cache success.
                 val current = _uiState.value
                 val filtered = applyFilter(current.incidents, current.filterCategory, current.searchQuery)
                 _uiState.value = current.copy(
                     loading = false,
                     filteredIncidents = filtered,
-                    isOffline = true,
-                    isServingCache = true,
+                    isOffline = false,
+                    isServingCache = false,
+                    refreshFailure = e.message ?: "Incident feed could not be refreshed",
                 )
             }
         }
