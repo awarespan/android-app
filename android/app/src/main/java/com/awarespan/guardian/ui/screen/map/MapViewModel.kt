@@ -20,6 +20,8 @@ data class MapUiState(
     val incidentsWithLocation: List<Incident> = emptyList(),
     val incidentsWithoutLocation: List<Incident> = emptyList(),
     val error: String? = null,
+    val nodeDataIsCached: Boolean = false,
+    val nodeRefreshFailure: String? = null,
 )
 
 @HiltViewModel
@@ -38,7 +40,15 @@ class MapViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(loading = true, error = null)
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val nodes = nodeRepository.getNodes()
+                val nodeResult = nodeRepository.getNodesWithSource()
+                if (nodeResult.source == com.awarespan.guardian.domain.model.NodeQueryResult.Source.UNAVAILABLE) {
+                    _uiState.value = MapUiState(
+                        loading = false,
+                        error = nodeResult.refreshFailure ?: "Node inventory is unavailable",
+                    )
+                    return@launch
+                }
+                val nodes = nodeResult.nodes
                 val incidents = incidentRepository.getIncidents(0, 50, null, null, null, null, null)
 
                 val (nWithLoc, nNoLoc) = nodes.partition {
@@ -55,6 +65,8 @@ class MapViewModel @Inject constructor(
                     nodesWithoutLocation = nNoLoc,
                     incidentsWithLocation = iWithLoc,
                     incidentsWithoutLocation = iNoLoc,
+                    nodeDataIsCached = nodeResult.isFromCache,
+                    nodeRefreshFailure = nodeResult.refreshFailure,
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(

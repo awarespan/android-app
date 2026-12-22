@@ -43,6 +43,13 @@ The current server broadcasts authenticated events; per-client channel subscript
 - Dashboard totals and health are backend aggregates. Do not recompute them from a small, paginated incident sample or a partial node list.
 - If no current or cached value is available, show an unavailable/error state rather than a numeric zero that could be mistaken for a real backend value.
 
+- Node inventory and detail can fall back to cached data after transient connection, timeout, rate-limit, or server failures. The client treats 401, 403, and 404 as unavailable.
+- A node response that omits `volunteerSources` leaves that inventory unknown. An explicit empty list indicates zero connected sources.
+
 ## Network security
 
 The Android client communicates with the authenticated Spring Boot gateway over TLS. It must not connect directly to Raspberry Pi nodes, SSH endpoints, MQTT brokers, or database hosts.
+
+## Dataset APIs
+
+The canonical backend currently omits the Android client's former `/api/v1/dataset/stats` and `/api/v1/dataset/export` routes. Dataset support requires server endpoints and contract tests.

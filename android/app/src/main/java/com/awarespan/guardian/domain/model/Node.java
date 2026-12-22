@@ -20,16 +20,25 @@ public final class Node {
     private final String firmwareVersion;
     private final AutopilotPolicy autopilotPolicy;
     private final List<VolunteerSource> volunteerSources;
+    private final boolean volunteerSourcesAvailable;
 
     public Node(String nodeId, String name, Location location, NodeStatus status,
                 Instant lastHeartbeat, Integer batteryLevel, String firmwareVersion,
                 AutopilotPolicy autopilotPolicy) {
-        this(nodeId, name, location, status, lastHeartbeat, batteryLevel, firmwareVersion, autopilotPolicy, Collections.emptyList());
+        this(nodeId, name, location, status, lastHeartbeat, batteryLevel, firmwareVersion, autopilotPolicy, null, false);
     }
 
     public Node(String nodeId, String name, Location location, NodeStatus status,
                 Instant lastHeartbeat, Integer batteryLevel, String firmwareVersion,
                 AutopilotPolicy autopilotPolicy, List<VolunteerSource> volunteerSources) {
+        this(nodeId, name, location, status, lastHeartbeat, batteryLevel, firmwareVersion,
+                autopilotPolicy, volunteerSources, volunteerSources != null);
+    }
+
+    public Node(String nodeId, String name, Location location, NodeStatus status,
+                Instant lastHeartbeat, Integer batteryLevel, String firmwareVersion,
+                AutopilotPolicy autopilotPolicy, List<VolunteerSource> volunteerSources,
+                boolean volunteerSourcesAvailable) {
         this.nodeId = nodeId;
         this.name = name;
         this.location = location;
@@ -38,7 +47,10 @@ public final class Node {
         this.batteryLevel = batteryLevel;
         this.firmwareVersion = firmwareVersion;
         this.autopilotPolicy = autopilotPolicy;
-        this.volunteerSources = volunteerSources != null ? Collections.unmodifiableList(volunteerSources) : Collections.emptyList();
+        this.volunteerSources = volunteerSources != null
+                ? Collections.unmodifiableList(new java.util.ArrayList<>(volunteerSources))
+                : Collections.emptyList();
+        this.volunteerSourcesAvailable = volunteerSourcesAvailable;
     }
 
     public String getNodeId() { return nodeId; }
@@ -50,6 +62,7 @@ public final class Node {
     public String getFirmwareVersion() { return firmwareVersion; }
     public AutopilotPolicy getAutopilotPolicy() { return autopilotPolicy; }
     public List<VolunteerSource> getVolunteerSources() { return volunteerSources; }
+    public boolean isVolunteerSourcesAvailable() { return volunteerSourcesAvailable; }
 
     /**
      * Determines whether the node is online according to the heartbeat freshness policy.
