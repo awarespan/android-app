@@ -10,7 +10,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
-import java.util.Map;
 
 import dagger.hilt.android.qualifiers.ApplicationContext;
 import javax.inject.Inject;
@@ -55,12 +54,4 @@ public class DatasetRepositoryImpl implements DatasetRepository {
         }
     }
 
-    @Override
-    public Map<String, Object> stats() {
-        try {
-            Response<Map<String, Object>> r = api.getDatasetStats().execute();
-            if (r.isSuccessful() && r.body() != null) return r.body();
-        } catch (IOException ignored) { }
-        return Map.of("totalLabeled", 0, "truePositives", 0, "falsePositives", 0);
-    }
 }

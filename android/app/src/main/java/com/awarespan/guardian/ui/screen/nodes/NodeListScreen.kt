@@ -113,6 +113,17 @@ fun NodeListScreen(
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (state.isServingCache && state.refreshFailure != null) {
+                            item {
+                                Text(
+                                    text = "OFFLINE — SHOWING CACHED NODE INVENTORY. " + state.refreshFailure,
+                                    fontFamily = FontFamilyMono,
+                                    fontSize = 10.sp,
+                                    color = NodeOffline,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            }
+                        }
                         items(state.nodes, key = { it.nodeId }) { node ->
                             NodeCard(node = node, onClick = { onNodeClick(node.nodeId) })
                         }

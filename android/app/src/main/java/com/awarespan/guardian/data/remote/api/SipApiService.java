@@ -75,6 +75,4 @@ public interface SipApiService {
                                              @Query("to") String to,
                                              @Query("labels") String labels);
 
-    @GET("api/v1/dataset/stats")
-    Call<java.util.Map<String, Object>> getDatasetStats();
 }
