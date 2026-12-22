@@ -51,14 +51,16 @@ jobs:
           emulator-boot-timeout: 1200
           disable-animations: true
           script: |
-            set +e; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
+            set +e; adb shell getprop ro.build.fingerprint; adb shell getprop ro.build.version.codename; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
 
       - name: Upload emulator screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: awarespan-adaptive-ui-screenshots-android-17
-          path: artifacts/adaptive-ui/
+          path: |
+            artifacts/adaptive-ui/
+            android/app/build/outputs/androidTest-results/connected/
           if-no-files-found: warn
           retention-days: 7
 
@@ -113,13 +115,15 @@ jobs:
           emulator-boot-timeout: 1200
           disable-animations: true
           script: |
-            set +e; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
+            set +e; adb shell getprop ro.build.fingerprint; adb shell getprop ro.build.version.codename; cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace; test_status=$?; mkdir -p ../artifacts/adaptive-ui; adb pull /sdcard/Android/data/com.awarespan.guardian/files/adaptive-ui-smoke ../artifacts/adaptive-ui || true; find ../artifacts/adaptive-ui -maxdepth 3 -type f -print; exit $test_status
 
       - name: Upload Android 18 Beta screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: awarespan-adaptive-ui-screenshots-android-18-beta1
-          path: artifacts/adaptive-ui/
+          path: |
+            artifacts/adaptive-ui/
+            android/app/build/outputs/androidTest-results/connected/
           if-no-files-found: warn
           retention-days: 7
