@@ -1,113 +1,55 @@
-# AWARESPAN API & Network Integration Guide
+# AWARESPAN Android API integration
 
-*Verified Gateway Endpoint: `https://api.awarespan.bchbenjamin.in/`*  
-*Real-Time Stream: `wss://api.awarespan.bchbenjamin.in/ws/events`*
+The canonical API contract lives in https://github.com/awarespan/database/blob/main/docs/API.md. Keep this client guide aligned with that document; do not maintain a second, independently evolving backend contract in this repository.
 
----
+## Gateway and authentication
 
-## 1. Verified Gateway Status & Endpoints
+Production base URL: https://api.awarespan.bchbenjamin.in/
 
-Live endpoint verification was conducted using TLS 1.3/Google Trust Services certificates.
+Protected REST requests use Authorization: Bearer <access-token>. Refresh tokens are opaque, single-use rotating values. Use the refresh endpoint when the access token expires; do not treat an unauthenticated health response as proof that an authenticated data request succeeded.
 
-### Gateway Verification Matrix
+## Android-facing endpoints
 
-| Endpoint | Target URL | Status | Protocol / Details |
-| :--- | :--- | :--- | :--- |
-| **Production API (Active)** | `https://api.awarespan.bchbenjamin.in/` | **200 OK** | Spring Boot 3.3.4, TLS 1.3 |
-| **Health Check** | `https://api.awarespan.bchbenjamin.in/health` | **200 OK** | `{"status":"UP","service":"sip-backend"}` |
-| **Actuator** | `https://api.awarespan.bchbenjamin.in/actuator/health` | **200 OK** | Spring Boot Actuator probe |
-| **WebSocket** | `wss://api.awarespan.bchbenjamin.in/ws/events` | **101 Handshake** | STOMP / WebSocket Event Stream |
-| *Legacy Endpoint (Deprecated)* | `https://api.sip.bchbenjamin.in/` | **FAILED** | SSL Handshake alert (`unrecognized_name`) |
+| Method | Path | Contract |
+|---|---|---|
+| POST | /api/v1/auth/login | Username/password login; returns access token, refresh token, user and role |
+| POST | /api/v1/auth/refresh | Rotates both tokens |
+| POST | /api/v1/auth/logout | Revokes the refresh session |
+| GET | /api/v1/dashboard | Authoritative aggregate: totalNodes, onlineNodes, activeThreats, systemHealth, recentIncidents |
+| GET | /api/v1/incidents | Paginated incidents; filters: page, size, state, threatType, nodeId, from, to |
+| GET | /api/v1/incidents/{id} | Incident detail, detection, evidence, annotations and response events |
+| POST | /api/v1/incidents/{id}/verify | Operator verification; body uses label, optional notes, optional confidence |
+| GET | /api/v1/incidents/{id}/events | Incident audit events |
+| GET | /api/v1/nodes | Edge node inventory |
+| GET | /api/v1/nodes/{id} | Edge node details and telemetry |
+| GET/PUT | /api/v1/autopilot/policy?nodeId={id} | Read or update the selected node's policy; update requires ADMIN |
+| GET | /api/v1/evidence/{incidentId}/image | Authenticated image stream |
 
----
+Verification labels are TRUE_POSITIVE, FALSE_POSITIVE, and UNCERTAIN. The Android client must send the label; a separate verdict field is not part of the backend request DTO.
 
-## 2. Authentication Contracts
+The video, audio and thumbnail evidence routes are currently documented by the backend as not implemented. Do not present them as working playback features until the server implementation and an end-to-end test exist.
 
-### `POST /api/v1/auth/login`
-Authenticates an operator and issues a signed JWT access token.
+## Real-time events
 
-- **Request Body**:
-  ```json
-  {
-    "username": "operator1",
-    "password": "ValidPassword123!"
-  }
-  ```
-- **Success Response (`200 OK`)**:
-  ```json
-  {
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI...",
-    "refreshToken": "d748f93e-2b10-482a...",
-    "userId": "usr_99214",
-    "username": "operator1",
-    "role": "ROLE_OPERATOR"
-  }
-  ```
-- **Error Response (`401 Unauthorized`)**:
-  ```json
-  {
-    "timestamp": "2026-11-12T00:19:24.182Z",
-    "status": 401,
-    "error": "Unauthorized",
-    "message": "Invalid username or password"
-  }
-  ```
+Connect to wss://api.awarespan.bchbenjamin.in/ws/events with the same bearer-token authentication used for REST. Current backend event names include INCIDENT_NEW, INCIDENT_UPDATED, NODE_STATUS_CHANGED, and SYSTEM_ALERT.
 
-### `POST /api/v1/auth/refresh`
-Rotates the access token using the encrypted refresh token. Executed automatically by `TokenRefreshAuthenticator`.
+The current server broadcasts authenticated events; per-client channel subscription is not yet enforced. Do not assume older names such as INCIDENT_DETECTED or NODE_HEARTBEAT are emitted unless they are added to the canonical backend contract.
 
-- **Request Body**:
-  ```json
-  {
-    "refreshToken": "d748f93e-2b10-482a..."
-  }
-  ```
-- **Success Response (`200 OK`)**: Returns updated JWT access token.
+## Data freshness and offline behavior
 
-### `POST /api/v1/auth/logout`
-Revokes active session tokens server-side.
+- Determine whether data is live from the result of the exact authenticated endpoint request, not from a separate public /health or /actuator/health probe.
+- When a request fails and Room data is shown, identify it as cached and retain the request failure reason.
+- Do not silently convert authorization errors, server errors, or malformed responses into a successful empty list.
+- Dashboard totals and health are backend aggregates. Do not recompute them from a small, paginated incident sample or a partial node list.
+- If no current or cached value is available, show an unavailable/error state rather than a numeric zero that could be mistaken for a real backend value.
 
----
+- Node inventory and detail can fall back to cached data after transient connection, timeout, rate-limit, or server failures. The client treats 401, 403, and 404 as unavailable.
+- A node response that omits `volunteerSources` leaves that inventory unknown. An explicit empty list indicates zero connected sources.
 
-## 3. Core Operational API Contracts
+## Network security
 
-### Incident Management
-- **`GET /api/v1/incidents`**: Paginated feed of reported incidents.
-  - Query parameters: `status`, `severity`, `nodeId`, `page`, `size`.
-  - Response: `PageDto<IncidentDto>`.
-- **`GET /api/v1/incidents/{id}`**: Detailed incident record with raw sensor readings, immutable edge AI detection results, and annotations.
-- **`POST /api/v1/incidents/{id}/verify`**: Human operator verification:
-  - Request: `{"status": "CONFIRMED" | "FALSE_ALARM" | "UNCERTAIN", "notes": "Verified intrusion via camera feed"}`.
+The Android client communicates with the authenticated Spring Boot gateway over TLS. It must not connect directly to Raspberry Pi nodes, SSH endpoints, MQTT brokers, or database hosts.
 
-### Edge Node Telemetry & Registry
-- **`GET /api/v1/nodes`**: Complete edge node inventory.
-- **`GET /api/v1/nodes/{id}`**: Heartbeat, battery level, operational status (`ONLINE`, `OFFLINE`, `DEGRADED`), GPS coordinates, and firmware version.
+## Dataset APIs
 
-### Autopilot Policy Control
-- **`GET /api/v1/autopilot/policy`**: Active autonomous deterrence parameters.
-- **`PUT /api/v1/autopilot/policy`**: Operator updates for autonomous thresholds, deterrence timeouts, and permitted countermeasure rules.
-
----
-
-## 4. Real-Time WebSocket Specification
-
-The Android client establishes a persistent connection via [`SipWebSocketClient`](file:///mnt/WindowsDrive/Shared/Projects/SIP/android-frontend/android/app/src/main/java/com/awarespan/guardian/data/remote/websocket/SipWebSocketClient.java).
-
-- **URI**: `wss://api.awarespan.bchbenjamin.in/ws/events`
-- **Headers**:
-  ```http
-  Authorization: Bearer <JWT_ACCESS_TOKEN>
-  X-Client-Version: 0.4.0
-  ```
-- **Event Types**:
-  1. `INCIDENT_DETECTED`: Broadcast when an edge node detects a new security anomaly.
-  2. `INCIDENT_UPDATED`: Broadcast when status changes (e.g. human verification or autopilot resolution).
-  3. `NODE_HEARTBEAT`: Periodic node health and telemetry ping.
-  4. `NODE_OFFLINE`: Node timeout warning.
-  5. `AUTOPILOT_TRIGGERED`: Automated deterrence action initiated.
-
----
-
-## 5. Security & Isolation Guarantee
-
-The client interacts exclusively with the authenticated Spring Boot gateway over TLS. No direct socket, SSH, or MQTT connections are ever initiated to edge Raspberry Pi nodes or backing database servers.
+The canonical backend currently omits the Android client's former `/api/v1/dataset/stats` and `/api/v1/dataset/export` routes. Dataset support requires server endpoints and contract tests.
