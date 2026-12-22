@@ -142,7 +142,7 @@ fun AutopilotScreen(
                 }
 
                 Text(
-                    text = "Visual models detect person and dog presence and supported weapon classes. Aggression, dog-threat behavior and other threats are research. A gateway policy is not an edge acknowledgement.",
+                    text = "Visual models detect person and dog presence and supported weapon classes. Aggression, dog-threat behavior and other threats are research. Device confirmation can arrive after a gateway save.",
                     color = FogLight,
                 )
 

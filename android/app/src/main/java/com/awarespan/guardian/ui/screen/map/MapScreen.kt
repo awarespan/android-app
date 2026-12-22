@@ -262,7 +262,7 @@ fun MapScreen(
                                             Node.TelemetryFreshness.FRESH -> node.effectiveStatus.name
                                             else -> node.telemetryFreshness.name
                                         },
-                                        color = if (node.isFreshlyOnline) NodeOnline else StatusWarning,
+                                        color = if (node.isFreshlyOnline()) NodeOnline else StatusWarning,
                                     )
                                 }
                             }

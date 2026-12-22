@@ -13,10 +13,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.platform.io.PlatformTestStorageRegistry
 import com.awarespan.guardian.ui.navigation.AwarespanNavDestination.Dashboard
-import java.io.File
-import java.io.FileOutputStream
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,14 +78,9 @@ class ResponsiveNavigationChromeTest {
     }
 
     private fun captureScreenshot(fileName: String) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val outputDirectory = context.getExternalFilesDir("adaptive-ui-smoke")
-            ?: context.filesDir.resolve("adaptive-ui-smoke")
-        outputDirectory.mkdirs()
-
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(outputDirectory, fileName)).use { stream ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        PlatformTestStorageRegistry.getInstance().openOutputFile(fileName).use { stream ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
         }
     }
 }
