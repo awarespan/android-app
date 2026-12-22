@@ -141,7 +141,7 @@ export AWARESPAN_API_BASE_URL="https://your-backend.example/"
 
 The URL must end with `/`. The tracked `.env.example` documents this value; Gradle reads the environment variable or `-P AWARESPAN_API_BASE_URL=...`, not an arbitrary `.env` file.
 
-The optional `SIP_BOOTSTRAP_ADMIN_USERNAME` and `SIP_BOOTSTRAP_ADMIN_PASSWORD` variables under `backend/.env.example` belong only to that separate backend server's one-time initial-admin provisioning. They are not read by the Android module and are never packaged into the APK. Configure and remove them on the backend host, not on a phone.
+The optional `SIP_BOOTSTRAP_ADMIN_USERNAME` and `SIP_BOOTSTRAP_ADMIN_PASSWORD` variables documented in the [canonical backend configuration](https://github.com/awarespan/database/blob/main/docs/DEPLOYMENT.md) belong to the gateway's one-time administrator setup. They are not read by the Android module and are never packaged into the APK. Configure and remove them on the backend host, not on a phone.
 
 ### 6.3 Test and build the debug APK from source
 
