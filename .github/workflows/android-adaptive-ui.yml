@@ -1,6 +1,11 @@
 name: AWARESPAN Adaptive UI Smoke
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-adaptive-ui.yml'
   pull_request:
     branches: [ main ]
     paths:
@@ -12,9 +17,6 @@ jobs:
     name: Compose navigation smoke tests (Android 17 / API 37.0)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      # Emulator 37 rejects -accel off unless TCG software emulation is explicitly enabled.
-      ANDROID_I_WANT_MY_TCG: "yes"
 
     steps:
       - name: Check out repository
@@ -30,12 +32,18 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
+      - name: Enable KVM on the hosted runner
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+
       - name: Run Compose tests on Android 17 emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: "37.0"
           target: google_apis
           arch: x86_64
+          disable-linux-hw-accel: false
           profile: pixel_2
           cores: 4
           ram-size: 4096M
@@ -58,9 +66,6 @@ jobs:
     name: Android 18 Beta 1 runtime compatibility (API 38.0-beta1)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    continue-on-error: true
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
 
     steps:
       - name: Check out repository
@@ -81,11 +86,16 @@ jobs:
           "$SDKMANAGER" --install "cmdline-tools;latest" --channel=3
           LATEST_TOOLS_DIR="$(find "$SDK_ROOT/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest*' | sort -V | tail -n 1)"
           echo "$LATEST_TOOLS_DIR/bin" >> "$GITHUB_PATH"
-          yes | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
+          { yes || true; } | "$LATEST_TOOLS_DIR/bin/sdkmanager" --licenses > /dev/null
           "$LATEST_TOOLS_DIR/bin/sdkmanager" --install "emulator" "system-images;android-38.0-beta1;google_apis_ps16k;x86_64" --channel=3
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
+
+      - name: Enable KVM on the hosted runner
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
 
       - name: Run Compose tests on Android 18 Beta 1 emulator
         uses: ReactiveCircus/android-emulator-runner@v2
@@ -94,6 +104,7 @@ jobs:
           system-image-api-level: '38.0-beta1'
           target: google_apis_ps16k
           arch: x86_64
+          disable-linux-hw-accel: false
           profile: pixel_6
           channel: beta
           cores: 4
