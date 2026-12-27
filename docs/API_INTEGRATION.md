@@ -27,13 +27,13 @@ Protected REST requests use Authorization: Bearer <access-token>. Refresh tokens
 
 Verification labels are TRUE_POSITIVE, FALSE_POSITIVE, and UNCERTAIN. The Android client must send the label; a separate verdict field is not part of the backend request DTO.
 
-The video, audio and thumbnail evidence routes are currently documented by the backend as not implemented. Do not present them as working playback features until the server implementation and an end-to-end test exist.
+The video, audio and thumbnail evidence routes are now implemented on the backend. Evidence can be uploaded and retrieved per incident and type (IMAGE, VIDEO, AUDIO, THUMBNAIL). Android may present these as working playback features once end-to-end tests are verified.
+
+The server broadcasts authenticated events; per-client channel subscription is now enforced. The Android client subscribes to "incidents" and "nodes" channels on connect; operators receive only authorised events matching their role. Do not assume older names such as INCIDENT_DETECTED or NODE_HEARTBEAT are emitted unless they are added to the canonical backend contract.
 
 ## Real-time events
 
 Connect to wss://api.awarespan.bchbenjamin.in/ws/events with the same bearer-token authentication used for REST. Current backend event names include INCIDENT_NEW, INCIDENT_UPDATED, NODE_STATUS_CHANGED, and SYSTEM_ALERT.
-
-The current server broadcasts authenticated events; per-client channel subscription is not yet enforced. Do not assume older names such as INCIDENT_DETECTED or NODE_HEARTBEAT are emitted unless they are added to the canonical backend contract.
 
 ## Data freshness and offline behavior
 
