@@ -3,6 +3,7 @@ package com.awarespan.guardian.data.remote.api;
 import com.awarespan.guardian.data.remote.dto.AutopilotPolicyDto;
 import com.awarespan.guardian.data.remote.dto.DashboardDto;
 import com.awarespan.guardian.data.remote.dto.IncidentDto;
+import com.awarespan.guardian.data.remote.dto.IncidentSyncPageDto;
 import com.awarespan.guardian.data.remote.dto.NodeDto;
 import com.awarespan.guardian.data.remote.dto.PageDto;
 import com.awarespan.guardian.data.remote.dto.VerificationRequest;
@@ -30,6 +31,11 @@ public interface SipApiService {
             @Query("nodeId") String nodeId,
             @Query("from") String from,
             @Query("to") String to);
+
+    @GET("api/v1/incidents/sync")
+    Call<IncidentSyncPageDto> getIncidentSyncPage(
+            @Query("cursor") String cursor,
+            @Query("limit") Integer limit);
 
     @GET("api/v1/incidents/{id}")
     Call<IncidentDto> getIncident(@Path("id") String id);

@@ -69,7 +69,12 @@ public final class NotificationService {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pi);
 
-        notify(context, NEXT_ID.getAndIncrement(), builder);
+        // The same incident may arrive through WebSocket and cursor catch-up.
+        // A stable notification ID makes both paths update one notification instead of duplicating it.
+        int notificationId = incidentId == null
+                ? NEXT_ID.getAndIncrement()
+                : (incidentId.hashCode() & 0x7fffffff) | Integer.MIN_VALUE;
+        notify(context, notificationId, builder);
     }
 
     public static void notifySystemAlert(Context context, String level, String message) {
