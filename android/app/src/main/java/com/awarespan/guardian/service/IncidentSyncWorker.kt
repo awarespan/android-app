@@ -1,10 +1,13 @@
 package com.awarespan.guardian.service
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -144,6 +147,8 @@ class IncidentSyncWorker(
 
     companion object {
         private const val UNIQUE_WORK_NAME = "AwarespanIncidentSync"
+        private const val UNIQUE_IMMEDIATE_WORK_NAME = "AwarespanIncidentSyncImmediate"
+        private const val INITIAL_BACKOFF_SECONDS = 15L
         private const val PREFS_NAME = "awarespan_sync"
         private const val KEY_CURSOR = "incident_sync_cursor_v1"
         private const val KEY_INITIALIZED = "incident_sync_initialized_v1"
@@ -166,10 +171,32 @@ class IncidentSyncWorker(
                 ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
+            requestImmediate(context)
+        }
+
+        /** Catch up promptly whenever the authenticated app is opened or resumed. */
+        fun requestImmediate(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<IncidentSyncWorker>()
+                .setConstraints(constraints)
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    INITIAL_BACKOFF_SECONDS,
+                    TimeUnit.SECONDS
+                )
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                UNIQUE_IMMEDIATE_WORK_NAME,
+                ExistingWorkPolicy.KEEP,
+                request
+            )
         }
 
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
+            WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_IMMEDIATE_WORK_NAME)
         }
     }
 }
