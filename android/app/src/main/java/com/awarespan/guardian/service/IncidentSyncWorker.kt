@@ -21,6 +21,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.util.LinkedHashSet
 import java.util.concurrent.TimeUnit
@@ -45,7 +47,8 @@ class IncidentSyncWorker(
         fun diagnosticLogger(): com.awarespan.guardian.data.logging.DiagnosticLogger
     }
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result = syncMutex.withLock {
+        withContext(Dispatchers.IO) {
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
             SyncEntryPoint::class.java
@@ -143,9 +146,11 @@ class IncidentSyncWorker(
             logger.warn("Sync", "Cursor-based incident recovery failed; saved pages will be retried", error)
             Result.retry()
         }
+        }
     }
 
     companion object {
+        private val syncMutex = Mutex()
         private const val UNIQUE_WORK_NAME = "AwarespanIncidentSync"
         private const val UNIQUE_IMMEDIATE_WORK_NAME = "AwarespanIncidentSyncImmediate"
         private const val INITIAL_BACKOFF_SECONDS = 15L
