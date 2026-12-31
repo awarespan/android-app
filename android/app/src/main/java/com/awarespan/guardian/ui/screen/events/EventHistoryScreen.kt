@@ -81,7 +81,7 @@ fun EventHistoryScreen(
                             color = BoneWhite,
                         )
                         Text(
-                            text = "REAL-TIME AUDIT STREAM",
+                            text = "LOCAL HISTORY + REAL-TIME STREAM",
                             fontFamily = FontFamilyMono,
                             fontSize = 10.sp,
                             color = SteelMid,
@@ -95,7 +95,7 @@ fun EventHistoryScreen(
             if (state.events.isEmpty()) {
                 AwarespanEmptyView(
                     title = "NO EVENT LOGS",
-                    message = "Awaiting real-time telemetry events from edge nodes."
+                    message = "Previously synchronised incidents remain available here offline. Live telemetry appears as nodes reconnect."
                 )
             } else {
                 LazyColumn(
