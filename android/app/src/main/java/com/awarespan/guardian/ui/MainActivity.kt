@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (authRepository.currentUser() != null) {
+            IncidentSyncWorker.requestImmediate(this)
             realtimeEventManager.startForegroundSession()
         }
     }
